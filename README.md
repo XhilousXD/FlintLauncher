@@ -1,4 +1,5 @@
-# Zalith Launcher 2
+# Flint Launcher
+> 面向 Android 设备的现代 Minecraft: Java Edition 启动器（基于 Zalith Launcher 2 重命名定制）。
 ![Downloads](https://img.shields.io/github/downloads/ZalithLauncher/ZalithLauncher2/total)
 [![Sponsor](https://img.shields.io/badge/sponsor-30363D?logo=GitHub-Sponsors)](https://afdian.com/a/MovTery)
 

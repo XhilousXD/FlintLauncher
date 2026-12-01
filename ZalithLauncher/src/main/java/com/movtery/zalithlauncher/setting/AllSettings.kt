@@ -127,7 +127,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 版本自定义信息
      */
-    val versionCustomInfo = stringSetting("versionCustomInfo", "${BuildKeys.LAUNCHER_IDENTIFIER}[zl_version]")
+    val versionCustomInfo = stringSetting("versionCustomInfo", "${BuildKeys.LAUNCHER_IDENTIFIER}[flint_version]")
 
     /**
      * 启动器的Java环境
@@ -390,6 +390,11 @@ object AllSettings : SettingsRegistry() {
      * 启动器部分屏幕全屏
      */
     val launcherFullScreen = boolSetting("launcherFullScreen", true)
+
+    /**
+     * 灵动岛 / 屏幕挖孔安全边距额外偏移
+     */
+    val launcherCutoutPadding = intSetting("launcherCutoutPadding", 0, 0..40)
 
     /**
      * 持续型节日彩蛋效果

@@ -52,6 +52,8 @@ class ScreenBackStackViewModel : ViewModel() {
     val clearBeforeNavKeys = listOf(
         settingsScreen::class,
         downloadScreen::class,
-        NormalNavKey.Multiplayer::class
+        NormalNavKey.Multiplayer::class,
+        NormalNavKey.InstalledDownloads::class,
+        NormalNavKey.VersionsManager::class
     )
 }

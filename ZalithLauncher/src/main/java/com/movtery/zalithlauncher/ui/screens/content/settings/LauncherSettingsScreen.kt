@@ -229,10 +229,21 @@ fun LauncherSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = AllSettings.launcherFullScreen,
                         title = stringResource(R.string.settings_launcher_full_screen_title),
                         summary = stringResource(R.string.settings_launcher_full_screen_summary)
+                    )
+
+                    IntSliderSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = AllSettings.launcherCutoutPadding,
+                        title = "Dynamic Island / Cutout Padding",
+                        summary = "Adjust extra safe padding to prevent cuts from camera hole or dynamic island",
+                        valueRange = AllSettings.launcherCutoutPadding.floatRange,
+                        suffix = " dp",
+                        fineTuningControl = true
                     )
                 }
             }

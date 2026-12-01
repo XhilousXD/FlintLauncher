@@ -1,4 +1,5 @@
-# Zalith Launcher 2
+# Flint Launcher
+> A modern Minecraft: Java Edition Launcher for Android (based on Zalith Launcher 2).
 ![Downloads](https://img.shields.io/github/downloads/ZalithLauncher/ZalithLauncher2/total)
 [![Sponsor](https://img.shields.io/badge/sponsor-30363D?logo=GitHub-Sponsors)](https://afdian.com/a/MovTery)
 

@@ -27,6 +27,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,10 +59,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,6 +101,11 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.DownloadScreen
 import com.movtery.zalithlauncher.ui.screens.content.FileSelectorScreen
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.movtery.zalithlauncher.ui.components.FlintLeftSidebar
+import com.movtery.zalithlauncher.ui.screens.content.InstalledDownloadsScreen
 import com.movtery.zalithlauncher.ui.screens.content.LauncherScreen
 import com.movtery.zalithlauncher.ui.screens.content.LicenseScreen
 import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
@@ -159,6 +171,13 @@ fun MainScreen(
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
     val inLauncherScreen = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
 
+    val toVersionsScreen: () -> Unit = {
+        screenBackStackModel.mainScreen.removeAndNavigateTo(
+            removes = screenBackStackModel.clearBeforeNavKeys,
+            screenKey = NormalNavKey.VersionsManager
+        )
+    }
+
     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
     val launcherBackgroundOpacity = AllSettings.launcherBackgroundOpacity.state.toFloat() / 100f
 
@@ -171,14 +190,35 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
+        val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
+        val layoutDirection = LocalLayoutDirection.current
+        val cutoutStart = cutoutInsets.calculateStartPadding(layoutDirection)
+        val cutoutEnd = cutoutInsets.calculateEndPadding(layoutDirection)
+        val cutoutTop = cutoutInsets.calculateTopPadding()
+        val cutoutBottom = cutoutInsets.calculateBottomPadding()
+
+        val extraPadding = AllSettings.launcherCutoutPadding.state.dp
+        // Dynamic Island & Display Cutout Safe Padding:
+        // Automatically prevents UI from being cut by dynamic island, notch, or camera punch-hole
+        val safeStart = maxOf(cutoutStart + 12.dp, 26.dp) + extraPadding
+        val safeEnd = maxOf(cutoutEnd + 12.dp, 26.dp) + extraPadding
+        val safeTop = maxOf(cutoutTop + 6.dp, 10.dp) + (extraPadding / 2)
+        val safeBottom = maxOf(cutoutBottom + 6.dp, 10.dp)
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(
+                    start = safeStart,
+                    end = safeEnd,
+                    top = safeTop,
+                    bottom = safeBottom
+                )
         ) {
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
+                    .height(44.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = tasks.isEmpty(),
@@ -195,7 +235,10 @@ fun MainScreen(
                     )
                 },
                 toDownloadScreen = {
-                    screenBackStackModel.navigateToDownload()
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        removes = screenBackStackModel.clearBeforeNavKeys,
+                        screenKey = NormalNavKey.InstalledDownloads
+                    )
                 },
                 toMultiplayerScreen = {
                     screenBackStackModel.mainScreen.removeAndNavigateTo(
@@ -215,33 +258,83 @@ fun MainScreen(
                 },
             )
 
-            Box(
+            Spacer(Modifier.height(4.dp))
+
+            val hideSidebar = mainScreenKey is NormalNavKey.FileSelector ||
+                              mainScreenKey is NormalNavKey.LogView ||
+                              mainScreenKey is NormalNavKey.WebScreen ||
+                              mainScreenKey is NormalNavKey.License
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                NavStateHost(rootKey = screenBackStackModel.mainScreen) {
-                    NavigationUI(
-                        modifier = Modifier.fillMaxSize(),
-                        screenBackStackModel = screenBackStackModel,
-                        toMainScreen = toMainScreen,
-                        eventViewModel = eventViewModel,
-                        modpackImportViewModel = modpackImportViewModel,
-                        modifyVersionViewModel = modifyVersionViewModel,
-                        submitError = submitError
+                if (!hideSidebar) {
+                    FlintLeftSidebar(
+                        currentScreenKey = mainScreenKey,
+                        toHomeScreen = toMainScreen,
+                        toInstancesScreen = toVersionsScreen,
+                        toAssetsScreen = {
+                            screenBackStackModel.navigateToDownload()
+                        },
+                        toDownloadsScreen = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.InstalledDownloads
+                            )
+                        },
+                        toMultiplayerScreen = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.Multiplayer
+                            )
+                        },
+                        toSettingsScreen = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen
+                            )
+                        },
+                        openFileManager = {
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenFileManager(
+                                    rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
+                                )
+                            )
+                        }
                     )
                 }
 
-                TaskMenu(
-                    tasks = tasks,
-                    isExpanded = isTaskMenuExpanded,
+                Box(
                     modifier = Modifier
+                        .weight(1f)
                         .fillMaxHeight()
-                        .fillMaxWidth(0.3f)
-                        .align(Alignment.CenterStart)
-                        .padding(all = 6.dp)
                 ) {
-                    changeTasksExpandedState()
+                    NavStateHost(rootKey = screenBackStackModel.mainScreen) {
+                        NavigationUI(
+                            modifier = Modifier.fillMaxSize(),
+                            screenBackStackModel = screenBackStackModel,
+                            toMainScreen = toMainScreen,
+                            eventViewModel = eventViewModel,
+                            modpackImportViewModel = modpackImportViewModel,
+                            modifyVersionViewModel = modifyVersionViewModel,
+                            submitError = submitError
+                        )
+                    }
+
+                    TaskMenu(
+                        tasks = tasks,
+                        isExpanded = isTaskMenuExpanded,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(0.3f)
+                            .align(Alignment.CenterStart)
+                            .padding(all = 6.dp)
+                    ) {
+                        changeTasksExpandedState()
+                    }
                 }
             }
         }
@@ -343,19 +436,37 @@ private fun <E: TitledNavKey> TopBar(
                 val maxLines = 1
 
                 if (parent == null) {
-                    if (festivals.isEmpty()) {
-                        Text(
-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
-                            style = style,
-                            softWrap = softWarp,
-                            maxLines = maxLines
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.img_flint_cube_logo),
+                            contentDescription = "Flint Launcher Logo",
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(9.dp))
                         )
-                    } else {
-                        FestivalTitleText(
-                            festivals = festivals,
-                            style = style,
-                            maxLines = maxLines
-                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Flint",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1F2937)
+                                )
+                                Text(
+                                    text = "Launcher",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFE04F26)
+                                )
+                            }
+                            Text(
+                                text = "Play  ·  Explore  ·  Create",
+                                fontSize = 10.sp,
+                                color = Color(0xFF9CA3AF),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 } else {
                     val titleText = if (child != null) {
@@ -410,42 +521,60 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
 
-                IconButton(
+                TopBarActionIcon(
+                    icon = painterResource(R.drawable.ic_folder_filled),
+                    contentDescription = "Files",
                     onClick = openFileManager
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_folder_filled),
-                        contentDescription = null
-                    )
-                }
+                )
 
-                TopBarRailItem(
-                    selected = inMultiplayerScreen,
-                    painter = painterResource(R.drawable.ic_group_filled),
-                    text = stringResource(R.string.terracotta),
+                TopBarActionIcon(
+                    icon = painterResource(R.drawable.ic_group_filled),
+                    contentDescription = stringResource(R.string.terracotta),
                     onClick = {
                         if (!inMultiplayerScreen) toMultiplayerScreen()
-                    },
+                    }
                 )
 
-                TopBarRailItem(
-                    selected = inDownloadScreen,
-                    painter = painterResource(R.drawable.ic_download_2_filled),
-                    text = stringResource(R.string.generic_download),
-                    onClick = {
-                        if (!inDownloadScreen) toDownloadScreen()
-                    },
+                TopBarActionIcon(
+                    icon = painterResource(R.drawable.ic_download_2_filled),
+                    contentDescription = stringResource(R.string.generic_download),
+                    onClick = toDownloadScreen
                 )
 
-                TopBarRailItem(
-                    selected = inSettingsScreen,
-                    painter = painterResource(R.drawable.ic_settings_filled),
-                    text = stringResource(R.string.generic_setting),
+                TopBarActionIcon(
+                    icon = painterResource(R.drawable.ic_settings_filled),
+                    contentDescription = stringResource(R.string.generic_setting),
                     onClick = {
                         if (!inSettingsScreen) toSettingsScreen()
-                    },
+                    }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TopBarActionIcon(
+    icon: Painter,
+    contentDescription: String?,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        shadowElevation = 1.5.dp,
+        border = BorderStroke(1.dp, Color(0xFFF0EFEB)),
+        modifier = Modifier
+            .size(38.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = icon,
+                contentDescription = contentDescription,
+                tint = Color(0xFF374151),
+                modifier = Modifier.size(19.dp)
+            )
         }
     }
 }
@@ -653,6 +782,15 @@ private fun NavigationUI(
                     MultiplayerScreen(
                         backScreenViewModel = screenBackStackModel,
                         eventViewModel = eventViewModel
+                    )
+                }
+                entry<NormalNavKey.InstalledDownloads> {
+                    InstalledDownloadsScreen(
+                        backScreenViewModel = screenBackStackModel,
+                        eventViewModel = eventViewModel,
+                        toAssetsScreen = {
+                            screenBackStackModel.navigateToDownload()
+                        }
                     )
                 }
                 entry<NormalNavKey.LogView> { key ->

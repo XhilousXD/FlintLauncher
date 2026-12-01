@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.game.renderer
 import com.movtery.zalithlauncher.game.renderer.renderers.FreedrenoRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.PanfrostRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.VirGLRenderer
@@ -48,6 +49,7 @@ object Renderers {
         }
 
         addRenderers(
+            MobileGluesRenderer,
             NGGL4ESRenderer,
             GL4ESRenderer,
             KopperZinkRenderer,
@@ -93,7 +95,9 @@ object Renderers {
      */
     fun setCurrentRenderer(uniqueIdentifier: String, retryToFirstOnFailure: Boolean = true) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
-        currentRenderer = renderers.find { it.getUniqueIdentifier() == uniqueIdentifier } ?: run {
+        currentRenderer = renderers.find { it.getUniqueIdentifier() == uniqueIdentifier }
+            ?: if (uniqueIdentifier == "com.fcl.plugin.mobileglues") MobileGluesRenderer else null
+            ?: run {
             if (retryToFirstOnFailure) {
                 val renderer = renderers[0]
                 Logger.warning(TAG, "Incompatible renderer $uniqueIdentifier will be replaced with ${renderer.getUniqueIdentifier()} (${renderer.getRendererName()})")

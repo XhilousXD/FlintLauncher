@@ -55,7 +55,13 @@ data class CurrentGameInfo(
     }
 }
 
-private fun getInfoFile(gameHome: String) = File(gameHome, "zalith-game.cfg")
+private fun getInfoFile(gameHome: String): File {
+    val flintFile = File(gameHome, "flint-game.cfg")
+    if (flintFile.exists()) return flintFile
+    val zalithFile = File(gameHome, "zalith-game.cfg")
+    if (zalithFile.exists()) return zalithFile
+    return flintFile
+}
 
 /**
  * 刷新并返回最新的游戏信息（自动处理旧配置迁移）

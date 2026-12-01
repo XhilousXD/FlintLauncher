@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Top Face -->
+    <path
+        android:fillColor="#FF7033"
+        android:pathData="M24,4 L42,14.5 L24,25 L6,14.5 Z" />
+    <!-- Left Face -->
+    <path
+        android:fillColor="#E03E1A"
+        android:pathData="M6,14.5 L24,25 L24,44 L6,33.5 Z" />
+    <!-- Right Face -->
+    <path
+        android:fillColor="#8F1F07"
+        android:pathData="M24,25 L42,14.5 L42,33.5 L24,44 Z" />
+    <!-- Inner Flame Highlight -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M24,11 L33,16.5 L24,22 L15,16.5 Z" />
+    <path
+        android:fillColor="#FDE68A"
+        android:pathData="M24,14 L29,17 L24,20 L19,17 Z" />
+</vector>

@@ -14,6 +14,7 @@ plugins {
 }
 
 val zalithPackageName = "com.movtery.zalithlauncher"
+val launcherPackageName = project.findProperty("launcher_package_name") as? String ?: zalithPackageName
 val launcherAPPName = project.findProperty("launcher_app_name") as? String ?: error("The \"launcher_app_name\" property is not set in gradle.properties.")
 val launcherName = project.findProperty("launcher_name") as? String ?: error("The \"launcher_name\" property is not set in gradle.properties.")
 val launcherShortName = project.findProperty("launcher_short_name") as? String ?: error("The \"launcher_short_name\" property is not set in gradle.properties.")
@@ -64,7 +65,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = zalithPackageName
+        applicationId = launcherPackageName
         applicationIdSuffix = ".v2"
         minSdk = 26
         targetSdk = 34

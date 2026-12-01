@@ -1,0 +1,45 @@
+/*
+ * Flint Launcher (based on Zalith Launcher 2)
+ * Built-in MobileGlues Renderer Integration
+ */
+
+package com.movtery.zalithlauncher.game.renderer.renderers
+
+import android.os.Environment
+import com.movtery.zalithlauncher.game.renderer.RendererInterface
+import java.io.File
+
+object MobileGluesRenderer : RendererInterface {
+    override fun getRendererId(): String = "opengles3"
+
+    override fun getUniqueIdentifier(): String = "fcl-builtin-mobileglues-renderer"
+
+    override fun getRendererName(): String = "MobileGlues (Inbuilt)"
+
+    override fun getRendererSummary(): String = "Built-in MobileGlues: High-performance OpenGL ES 3.x -> OpenGL 4.x wrapper. Supports Sodium, Iris & Shaders without needing external APK."
+
+    override fun getMinMCVersion(): String = "1.17"
+
+    override fun getDisplayMinMCVersion(): String = "1.17"
+
+    override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
+        val mgDir = File(Environment.getExternalStorageDirectory(), "MG")
+        if (!mgDir.exists()) {
+            runCatching { mgDir.mkdirs() }
+        }
+        buildMap {
+            put("LIBGL_ES", "3")
+            put("POJAV_RENDERER", "opengles3")
+            put("POJAVEXEC_EGL", "libmobileglues.so")
+            put("LIBGL_EGL", "libmobileglues.so")
+            put("MG_COUNT_LAUNCH", "1")
+            put("MG_DIR_PATH", mgDir.absolutePath)
+        }
+    }
+
+    override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
+
+    override fun getRendererLibrary(): String = "libmobileglues.so"
+
+    override fun getRendererEGL(): String = "libmobileglues.so"
+}

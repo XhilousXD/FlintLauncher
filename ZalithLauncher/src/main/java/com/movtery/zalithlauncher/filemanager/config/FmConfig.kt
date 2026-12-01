@@ -39,7 +39,7 @@ private const val KEY_EDITOR_SEARCH_REGEX = "editor_search_regex"
 
 /** 文件管理器配置存储 */
 object FmConfig {
-    private const val MMKV_ID = "zalith_file_manager"
+    private const val MMKV_ID = "flint_file_manager"
 
     private fun mmkv(): MMKV = MMKV.mmkvWithID(MMKV_ID, MMKV.SINGLE_PROCESS_MODE)
 

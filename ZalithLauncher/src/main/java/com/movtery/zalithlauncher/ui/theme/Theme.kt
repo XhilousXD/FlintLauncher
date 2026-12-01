@@ -600,6 +600,15 @@ private fun customDark(
 }
 
 @Composable
+fun FlintLauncherTheme(
+    darkTheme: Boolean = isLauncherInDarkTheme(),
+    dynamicColor: Boolean = true,
+    backgroundViewModel: BackgroundViewModel? = null,
+    festivals: List<Festival> = emptyList(),
+    content: @Composable () -> Unit
+) = ZalithLauncherTheme(darkTheme, dynamicColor, backgroundViewModel, festivals, content)
+
+@Composable
 fun ZalithLauncherTheme(
     darkTheme: Boolean = isLauncherInDarkTheme(),
     // Dynamic color is available on Android 12+

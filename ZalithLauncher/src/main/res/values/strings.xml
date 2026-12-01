@@ -935,7 +935,7 @@
     <string name="settings_game_skip_game_integrity_check_title">Skip Integrity Check</string>
     <string name="settings_game_skip_game_integrity_check_summary">When launching the game, mismatched game files will not be re-downloaded</string>
     <string name="settings_game_version_custom_info_title">Custom Version Info</string>
-    <string name="settings_game_version_custom_info_summary">Custom info is shown at the bottom-left of the main menu and top-left of the F3 debug screen. It may not work for special versions or external account logins. You can add the [zl_version] tag, which will be replaced with the current version number automatically</string>
+    <string name="settings_game_version_custom_info_summary">Custom info is shown at the bottom-left of the main menu and top-left of the F3 debug screen. It may not work for special versions or external account logins. You can add the [flint_version] tag, which will be replaced with the current version number automatically</string>
     <string name="settings_game_auto_pick_java_runtime_title">Auto-Select Java</string>
     <string name="settings_game_auto_pick_java_runtime_summary">When Java is required, the launcher will automatically select the appropriate environment. If unable to determine, it will use the default Java environment</string>
     <string name="settings_game_java_runtime_title">Java Runtime</string>
@@ -1540,4 +1540,34 @@
     <string name="guide_tip_blank">Tap any blank area to continue to the next step</string>
     <!-- Next-step hint shown near a screen corner during the final guide step; tapping any blank area finishes the whole guide -->
     <string name="guide_tip_finish">Tap any blank area to finish the guide</string>
+    <!-- Flint Launcher Beginner & Quick Start -->
+    <string name="flint_quick_start_title">Welcome to Flint Launcher</string>
+    <string name="flint_quick_start_subtitle">Minecraft Mobile • MobileGlues Inbuilt</string>
+    <string name="flint_status_mobileglues_ready">⚡ MobileGlues Active</string>
+    <string name="flint_step_account_ready">Account Ready</string>
+    <string name="flint_step_account_missing">Set Nickname</string>
+    <string name="flint_step_account_desc">Tap to set player nickname</string>
+    <string name="flint_step_version_ready">Version Ready</string>
+    <string name="flint_step_version_missing">Download Game</string>
+    <string name="flint_step_version_desc">Tap to install 1.20 / 1.21</string>
+    <string name="flint_step_ready_to_play">Ready to Play!</string>
+    <string name="flint_step_complete_steps">Complete steps 1 &amp; 2</string>
+    <string name="flint_action_download">Download</string>
+    <string name="flint_action_controls">Controls</string>
+    <string name="flint_action_settings">Settings</string>
+    <string name="flint_action_multiplayer">Multiplayer</string>
+    <string name="flint_guide_title">Flint Launcher Quick Guide</string>
+    <string name="flint_guide_step_1_title">1. Set Player Nickname</string>
+    <string name="flint_guide_step_1_desc">Tap the Account card on the left to set your player nickname. You can play offline right away, or log in with your Microsoft account.</string>
+    <string name="flint_guide_step_2_title">2. Download Minecraft</string>
+    <string name="flint_guide_step_2_desc">Tap the Download button to install any Minecraft release (1.20, 1.21, etc.). You can also install Fabric, Forge, or modpacks with one tap!</string>
+    <string name="flint_guide_step_3_title">3. Inbuilt MobileGlues (No APK needed!)</string>
+    <string name="flint_guide_step_3_desc">Flint Launcher includes the high-performance MobileGlues renderer built-in. It provides smooth 60+ FPS OpenGL ES 3.x gameplay automatically without installing any separate APK!</string>
+    <string name="flint_guide_step_4_title">4. Touch Controls &amp; Play</string>
+    <string name="flint_guide_step_4_desc">Customizable on-screen touch controls are ready. Customize buttons in Settings &gt; Controls. Select your version and tap Launch Game to play!</string>
+    <string name="flint_guide_got_it">Got it, let\'s play!</string>
+    <string name="flint_version_download_prompt">Download Minecraft</string>
+    <string name="flint_version_download_subprompt">Tap here to install a version</string>
+    <string name="flint_version_dropdown_download">+ Download Another Version</string>
+    <string name="flint_version_dropdown_manage">📁 Manage All Versions &amp; Files</string>
 </resources>

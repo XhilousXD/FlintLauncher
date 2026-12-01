@@ -188,6 +188,7 @@ class GameLauncher(
         if (Renderers.isCurrentRendererValid()) {
             setRendererEnv(envMap, version)
         }
+        envMap["FLINT_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
         envMap["ZALITH_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
 
         //lwjgl3ify 实例：注入 XDG 数据目录兜底，避免其向不存在的 ~/.local/share

@@ -26,6 +26,7 @@ import com.movtery.zalithlauncher.game.plugin.ApkPluginManager
 import com.movtery.zalithlauncher.game.plugin.cacheAppIcon
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.RendererV2PluginManager
 import com.movtery.zalithlauncher.game.renderer.Renderers
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 
 /**
  * FCL、ZalithLauncher 渲染器插件，同时支持使用本地渲染器插件
@@ -70,6 +71,7 @@ object RendererPluginManager: ApkPluginManager() {
      */
     @JvmStatic
     fun isConfigurablePlugin(rendererUniqueIdentifier: String): Boolean {
+        if (rendererUniqueIdentifier == MobileGluesRenderer.getUniqueIdentifier() || rendererUniqueIdentifier == "com.fcl.plugin.mobileglues") return true
         val renderer = rendererPluginList.find { it.packageName == rendererUniqueIdentifier }
         return renderer?.isConfigurable == true
     }
@@ -86,11 +88,13 @@ object RendererPluginManager: ApkPluginManager() {
             val metaData = info.metaData ?: return
             if (
                 metaData.getBoolean("fclPlugin", false) ||
+                metaData.getBoolean("flintRendererPlugin", false) ||
                 metaData.getBoolean("zalithRendererPlugin", false)
             ) {
                 val packageManager = context.packageManager
                 val packageName = info.packageName
                 val appName = info.loadLabel(packageManager).toString()
+                if (packageName == "com.fcl.plugin.mobileglues") return // MobileGlues is already built-in
 
                 // 如果已加载新架构渲染器插件，此处不再继续加载其提供的旧架构
                 if (

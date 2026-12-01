@@ -268,7 +268,13 @@ class VersionConfig(
         }
 
         fun parseConfig(versionPath: File): VersionConfig {
-            val configFile = File(getZalithVersionPath(versionPath), "version.config")
+            var configFile = File(getZalithVersionPath(versionPath), "version.config")
+            if (!configFile.exists()) {
+                val legacyFile = File(versionPath, "ZalithLauncher/version.config")
+                if (legacyFile.exists()) {
+                    configFile = legacyFile
+                }
+            }
 
             return runCatching getConfig@{
                 when {
@@ -304,7 +310,13 @@ class VersionConfig(
          */
         fun createIsolationForModPack(versionPath: File): VersionConfig {
             val config = createIsolation(versionPath)
-            val presetFile = File(getZalithVersionPath(versionPath), "version.config")
+            var presetFile = File(getZalithVersionPath(versionPath), "version.config")
+            if (!presetFile.isFile) {
+                val legacyPreset = File(versionPath, "ZalithLauncher/version.config")
+                if (legacyPreset.isFile) {
+                    presetFile = legacyPreset
+                }
+            }
             if (!presetFile.isFile) return config
 
             runCatching {

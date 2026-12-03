@@ -23,7 +23,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
+import androidx.core.content.FileProvider
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Toast
@@ -467,7 +469,19 @@ class MainActivity : BaseAppCompatActivity() {
                     onIgnoredClick = { ver ->
                         AllSettings.lastIgnoredVersion.save(ver)
                     },
-                    onLinkClick = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) }
+                    onLinkClick = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) },
+                    onDownloadFile = { file ->
+                        launcherUpgradeViewModel.startApkDownload(
+                            context = this@MainActivity,
+                            file = file,
+                            onReadyToInstall = { apk ->
+                                installApkFile(apk)
+                            }
+                        )
+                    },
+                    onCancelDownload = { launcherUpgradeViewModel.cancelApkDownload() },
+                    onInstallApk = { apk -> installApkFile(apk) },
+                    onOpenInstallPermission = { openInstallUnknownAppsSettings() }
                 )
 
                 //版本修改操作流程
@@ -540,6 +554,50 @@ class MainActivity : BaseAppCompatActivity() {
         withContext(Dispatchers.Main) {
             val (result, useTurnip) = vulkanCheckerViewModel.check(version)
             vulkanCheckerViewModel.changeOperation(VCOperation.Result(result, useTurnip))
+        }
+    }
+
+    /**
+     * Launches the Android system package installer for a verified local APK update.
+     */
+    private fun installApkFile(apkFile: File) {
+        if (!apkFile.isFile) {
+            Toast.makeText(this, "Update file not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(
+                this,
+                getString(R.string.upgrade_install_permission_message),
+                Toast.LENGTH_LONG
+            ).show()
+            openInstallUnknownAppsSettings()
+            return
+        }
+        runCatching {
+            val contentUri = FileProvider.getUriForFile(this, "$packageName.provider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }.onFailure { err ->
+            Logger.warning(TAG, "Failed to launch APK installer for ${apkFile.absolutePath}", err)
+            Toast.makeText(this, "Unable to launch installer: ${err.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openInstallUnknownAppsSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
         }
     }
 

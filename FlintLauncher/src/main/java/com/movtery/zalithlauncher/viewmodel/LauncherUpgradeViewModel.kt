@@ -18,13 +18,23 @@
 
 package com.movtery.zalithlauncher.viewmodel
 
+import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,13 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
+import com.movtery.zalithlauncher.path.URL_USER_AGENT
 import com.movtery.zalithlauncher.path.resolveUpdateFeedUrls
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.components.MarqueeText
@@ -50,16 +63,24 @@ import com.movtery.zalithlauncher.ui.upgrade.UpgradeDialog
 import com.movtery.zalithlauncher.ui.upgrade.UpgradeFilesDialog
 import com.movtery.zalithlauncher.upgrade.RemoteData
 import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
+import com.movtery.zalithlauncher.utils.file.formatFileSize
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.safeBodyAsJson
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.io.File
+import java.io.IOException
 import java.net.URI
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "LauncherUpgradeVM"
@@ -70,17 +91,35 @@ sealed interface LauncherUpgradeOperation {
     data class Upgrade(val data: RemoteData) : LauncherUpgradeOperation
     /** 选择要安装的安装包文件 */
     data class SelectApk(val data: RemoteData) : LauncherUpgradeOperation
+    /** Downloading and verifying APK inside Flint Launcher */
+    data class Downloading(
+        val file: RemoteData.RemoteFile,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+        val verifying: Boolean = false
+    ) : LauncherUpgradeOperation
+    /** Verified APK ready to launch Android package installer */
+    data class InstallReady(
+        val file: RemoteData.RemoteFile,
+        val apkFile: File
+    ) : LauncherUpgradeOperation
+    /** Download or verification failed */
+    data class DownloadError(
+        val file: RemoteData.RemoteFile,
+        val message: String
+    ) : LauncherUpgradeOperation
     /** 打开网盘分享 */
     data class OpenCloudDrive(val cloudDrive: RemoteData.CloudDrive) : LauncherUpgradeOperation
 }
 
 /**
- * ViewModel managing Flint Launcher update checks against the connected Flint Web backend bridge.
+ * ViewModel managing Flint Launcher update checks and verified in-app APK downloads against Flint Web.
  */
 class LauncherUpgradeViewModel : ViewModel() {
     var operation by mutableStateOf<LauncherUpgradeOperation>(LauncherUpgradeOperation.None)
 
     private val checkMutex = Mutex()
+    private var downloadJob: Job? = null
 
     private fun isWithinRateLimit(
         time: Long,
@@ -104,11 +143,11 @@ class LauncherUpgradeViewModel : ViewModel() {
         viewModelScope.launch {
             if (
                 isWithinRateLimit(
-                    time = TimeUnit.HOURS.toMillis(1L),
+                    time = TimeUnit.SECONDS.toMillis(30L),
                     lastCheckTime = AllSettings.lastUpgradeCheck.getValue()
                 )
             ) {
-                Logger.info(TAG, "App start update check: within rate limit, skipping")
+                Logger.info(TAG, "App start update check: within cooldown, skipping")
                 return@launch
             }
 
@@ -126,6 +165,159 @@ class LauncherUpgradeViewModel : ViewModel() {
                 updateLastCheckTime()
             }
         }
+    }
+
+    fun startApkDownload(
+        context: Context,
+        file: RemoteData.RemoteFile,
+        onReadyToInstall: (File) -> Unit
+    ) {
+        downloadJob?.cancel()
+        val appContext = context.applicationContext
+        operation = LauncherUpgradeOperation.Downloading(
+            file = file,
+            downloadedBytes = 0L,
+            totalBytes = file.size
+        )
+
+        downloadJob = viewModelScope.launch(Dispatchers.IO) {
+            val updatesDir = File(appContext.externalCacheDir ?: appContext.cacheDir, "updates").apply {
+                mkdirs()
+            }
+            val safeName = file.fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val finalFile = File(updatesDir, safeName)
+            val partFile = File(updatesDir, "$safeName.part")
+
+            // Remove old cached APKs except a matching already-verified one
+            updatesDir.listFiles()?.forEach { child ->
+                if (child.name != safeName && child.name != "$safeName.part") {
+                    child.delete()
+                }
+            }
+
+            try {
+                if (finalFile.exists() && isValidDownloadedApk(finalFile, file)) {
+                    withContext(Dispatchers.Main) {
+                        operation = LauncherUpgradeOperation.InstallReady(file, finalFile)
+                        onReadyToInstall(finalFile)
+                    }
+                    return@launch
+                }
+
+                if (partFile.exists()) partFile.delete()
+
+                val request = Request.Builder()
+                    .url(file.uri)
+                    .header("User-Agent", URL_USER_AGENT)
+                    .build()
+
+                DOWNLOAD_OKHTTP_CLIENT.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("HTTP ${response.code} ${response.message}")
+                    }
+                    val body = response.body
+                    val totalBytes = if (body.contentLength() > 0L) body.contentLength() else file.size
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var downloaded = 0L
+                    var lastUiUpdate = 0L
+
+                    body.byteStream().use { input ->
+                        partFile.outputStream().buffered(64 * 1024).use { output ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                ensureActive()
+                                val read = input.read(buf)
+                                if (read < 0) break
+                                output.write(buf, 0, read)
+                                digest.update(buf, 0, read)
+                                downloaded += read
+
+                                val now = System.currentTimeMillis()
+                                if (now - lastUiUpdate >= 120L) {
+                                    lastUiUpdate = now
+                                    withContext(Dispatchers.Main) {
+                                        operation = LauncherUpgradeOperation.Downloading(
+                                            file = file,
+                                            downloadedBytes = downloaded,
+                                            totalBytes = totalBytes
+                                        )
+                                    }
+                                }
+                            }
+                            output.flush()
+                        }
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        operation = LauncherUpgradeOperation.Downloading(
+                            file = file,
+                            downloadedBytes = downloaded,
+                            totalBytes = totalBytes,
+                            verifying = true
+                        )
+                    }
+
+                    if (file.size > 0L && downloaded != file.size) {
+                        throw IOException("Incomplete download ($downloaded / ${file.size} bytes)")
+                    }
+                    val actualSha = digest.digest().joinToString("") { "%02X".format(it) }
+                    if (!file.sha256.isNullOrBlank() && !actualSha.equals(file.sha256, ignoreCase = true)) {
+                        throw IOException(appContext.getString(R.string.upgrade_verify_failed))
+                    }
+                }
+
+                if (finalFile.exists()) finalFile.delete()
+                if (!partFile.renameTo(finalFile)) {
+                    partFile.copyTo(finalFile, overwrite = true)
+                    partFile.delete()
+                }
+
+                withContext(Dispatchers.Main) {
+                    operation = LauncherUpgradeOperation.InstallReady(file, finalFile)
+                    onReadyToInstall(finalFile)
+                }
+            } catch (e: CancellationException) {
+                partFile.delete()
+                throw e
+            } catch (e: Exception) {
+                partFile.delete()
+                if (finalFile.exists() && !isValidDownloadedApk(finalFile, file)) {
+                    finalFile.delete()
+                }
+                Logger.warning(TAG, "In-app update download failed for ${file.uri}", e)
+                withContext(Dispatchers.Main) {
+                    operation = LauncherUpgradeOperation.DownloadError(
+                        file = file,
+                        message = e.message ?: "Unknown error"
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelApkDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        operation = LauncherUpgradeOperation.None
+    }
+
+    private fun isValidDownloadedApk(candidate: File, remoteFile: RemoteData.RemoteFile): Boolean {
+        if (!candidate.isFile || candidate.length() < 1024L) return false
+        if (remoteFile.size > 0L && candidate.length() != remoteFile.size) return false
+        val expectedSha = remoteFile.sha256?.takeIf { it.isNotBlank() } ?: return true
+        return runCatching {
+            val digest = MessageDigest.getInstance("SHA-256")
+            candidate.inputStream().buffered(64 * 1024).use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val r = input.read(buf)
+                    if (r < 0) break
+                    digest.update(buf, 0, r)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02X".format(it) }
+            actual.equals(expectedSha, ignoreCase = true)
+        }.getOrDefault(false)
     }
 
     /**
@@ -235,8 +427,13 @@ fun LauncherUpgradeOperation(
     operation: LauncherUpgradeOperation,
     onChanged: (LauncherUpgradeOperation) -> Unit,
     onIgnoredClick: (code: Int) -> Unit,
-    onLinkClick: (String) -> Unit
+    onLinkClick: (String) -> Unit,
+    onDownloadFile: (RemoteData.RemoteFile) -> Unit = { onLinkClick(it.uri) },
+    onCancelDownload: () -> Unit = { onChanged(LauncherUpgradeOperation.None) },
+    onInstallApk: (File) -> Unit = {},
+    onOpenInstallPermission: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     when (operation) {
         is LauncherUpgradeOperation.None -> {}
         is LauncherUpgradeOperation.Upgrade -> {
@@ -264,8 +461,127 @@ fun LauncherUpgradeOperation(
                     onChanged(LauncherUpgradeOperation.None)
                 },
                 onFileSelected = { file ->
-                    onLinkClick(file.uri)
-                    onChanged(LauncherUpgradeOperation.None)
+                    onDownloadFile(file)
+                }
+            )
+        }
+        is LauncherUpgradeOperation.Downloading -> {
+            AlertDialog(
+                onDismissRequest = {},
+                title = {
+                    Text(text = stringResource(R.string.upgrade_download_in_app))
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = if (operation.verifying) {
+                                stringResource(R.string.upgrade_verifying_apk)
+                            } else {
+                                stringResource(R.string.upgrade_downloading_file, operation.file.fileName)
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (operation.verifying || operation.totalBytes <= 0L) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            val progress = (operation.downloadedBytes.toFloat() / operation.totalBytes.toFloat()).coerceIn(0f, 1f)
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = "${formatFileSize(operation.downloadedBytes)} / ${formatFileSize(operation.totalBytes)} (${(progress * 100).toInt()}%)",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { onLinkClick(operation.file.uri) }) {
+                        Text(text = stringResource(R.string.upgrade_open_in_browser))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCancelDownload) {
+                        Text(text = stringResource(R.string.generic_cancel))
+                    }
+                }
+            )
+        }
+        is LauncherUpgradeOperation.InstallReady -> {
+            val needsInstallPerm = remember(operation) {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()
+            }
+            AlertDialog(
+                onDismissRequest = { onChanged(LauncherUpgradeOperation.None) },
+                title = {
+                    Text(
+                        text = if (needsInstallPerm) {
+                            stringResource(R.string.upgrade_install_permission_title)
+                        } else {
+                            operation.file.fileName
+                        }
+                    )
+                },
+                text = {
+                    Text(
+                        text = if (needsInstallPerm) {
+                            stringResource(R.string.upgrade_install_permission_message)
+                        } else {
+                            "${operation.file.fileName} (${formatFileSize(operation.apkFile.length())}) verified and ready to install."
+                        }
+                    )
+                },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (needsInstallPerm) {
+                            FilledTonalButton(onClick = onOpenInstallPermission) {
+                                Text(text = stringResource(R.string.upgrade_grant_install_permission))
+                            }
+                        }
+                        Button(onClick = {
+                            onInstallApk(operation.apkFile)
+                            if (!needsInstallPerm) {
+                                onChanged(LauncherUpgradeOperation.None)
+                            }
+                        }) {
+                            Text(text = stringResource(R.string.upgrade_install_now))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onChanged(LauncherUpgradeOperation.None) }) {
+                        Text(text = stringResource(R.string.generic_close))
+                    }
+                }
+            )
+        }
+        is LauncherUpgradeOperation.DownloadError -> {
+            AlertDialog(
+                onDismissRequest = { onChanged(LauncherUpgradeOperation.None) },
+                title = {
+                    Text(text = stringResource(R.string.generic_warning))
+                },
+                text = {
+                    Text(text = stringResource(R.string.upgrade_download_failed, operation.message))
+                },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            onLinkClick(operation.file.uri)
+                            onChanged(LauncherUpgradeOperation.None)
+                        }) {
+                            Text(text = stringResource(R.string.upgrade_open_in_browser))
+                        }
+                        Button(onClick = { onDownloadFile(operation.file) }) {
+                            Text(text = stringResource(R.string.generic_refresh))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { onChanged(LauncherUpgradeOperation.None) }) {
+                        Text(text = stringResource(R.string.generic_close))
+                    }
                 }
             )
         }

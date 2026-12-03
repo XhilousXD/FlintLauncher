@@ -618,7 +618,7 @@
     <string name="files_select_dir">Select Folder</string>
     <string name="files_current_path">Current path: %s</string>
     <string name="files_no_selectable_content">No selectable content</string>
-    <string name="file_invalid_length">Name too long! (Current: %d, Max: %d)</string>
+    <string name="file_invalid_length">Name too long! (Current: %1$d, Max: %2$d)</string>
     <string name="file_invalid_leading_or_trailing_space">Cannot start or end with a space!</string>
     <!-- Java Runtime -->
     <string name="multirt_runtime_corrupt">Corrupted Java runtime</string>
@@ -1575,4 +1575,14 @@
     <string name="settings_launcher_update_check_summary">Fetch the latest APK release from the connected Flint Web backend</string>
     <string name="settings_launcher_update_reset_ignored_title">Reset Ignored Update &amp; Re-check</string>
     <string name="settings_launcher_update_reset_ignored_summary">Clear any ignored version dismissal and check the server again</string>
+    <string name="upgrade_download_in_app">Downloading Flint Launcher update…</string>
+    <string name="upgrade_downloading_file">Downloading %s</string>
+    <string name="upgrade_verifying_apk">Verifying package integrity (SHA-256)…</string>
+    <string name="upgrade_install_now">Install Update</string>
+    <string name="upgrade_open_in_browser">Open in Browser</string>
+    <string name="upgrade_install_permission_title">Permission Required</string>
+    <string name="upgrade_install_permission_message">Allow Flint Launcher to install app updates on this device, then tap Install Update.</string>
+    <string name="upgrade_grant_install_permission">Allow Installs</string>
+    <string name="upgrade_download_failed">Download failed: %s</string>
+    <string name="upgrade_verify_failed">Downloaded APK failed integrity verification and was removed.</string>
 </resources>

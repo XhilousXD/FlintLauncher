@@ -19,14 +19,23 @@
 package com.movtery.zalithlauncher.ui.screens.main
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,9 +65,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -86,6 +101,8 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.setting.enums.DarkMode
+import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
@@ -122,7 +139,9 @@ import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
 import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
+import com.movtery.zalithlauncher.ui.theme.components.ThemeRevealOrigin
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
+import com.movtery.zalithlauncher.ui.theme.flintPalette
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -436,6 +455,7 @@ private fun <E: TitledNavKey> TopBar(
                 val maxLines = 1
 
                 if (parent == null) {
+                    val palette = flintPalette()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(R.drawable.img_flint_cube_logo),
@@ -451,19 +471,19 @@ private fun <E: TitledNavKey> TopBar(
                                     text = "Flint",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1F2937)
+                                    color = palette.textPrimary
                                 )
                                 Text(
                                     text = "Launcher",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFE04F26)
+                                    color = palette.accent
                                 )
                             }
                             Text(
                                 text = "Play  ·  Explore  ·  Create",
                                 fontSize = 10.sp,
-                                color = Color(0xFF9CA3AF),
+                                color = palette.textMuted,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -521,6 +541,8 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
 
+                TopBarThemeToggle()
+
                 TopBarActionIcon(
                     icon = painterResource(R.drawable.ic_folder_filled),
                     contentDescription = "Files",
@@ -554,16 +576,85 @@ private fun <E: TitledNavKey> TopBar(
 }
 
 @Composable
+private fun TopBarThemeToggle() {
+    val isDark = isLauncherInDarkTheme()
+    val palette = flintPalette()
+    var centerOffset by remember { mutableStateOf<Offset?>(null) }
+
+    val rotation by animateFloatAsState(
+        targetValue = if (isDark) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "themeIconRotation"
+    )
+    val bgColor by animateColorAsState(
+        targetValue = if (isDark) palette.orangeTintBg else palette.cardBg,
+        animationSpec = tween(320),
+        label = "themeToggleBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isDark) palette.accent.copy(alpha = 0.45f) else palette.border,
+        animationSpec = tween(320),
+        label = "themeToggleBorder"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor,
+        shadowElevation = 1.5.dp,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .size(38.dp)
+            .onGloballyPositioned { coords ->
+                centerOffset = coords.boundsInWindow().center
+            }
+            .clickable {
+                centerOffset?.let { center ->
+                    ThemeRevealOrigin.set(center.x, center.y)
+                }
+                AllSettings.launcherDarkMode.save(
+                    if (isDark) DarkMode.Disable else DarkMode.Enable
+                )
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            AnimatedContent(
+                targetState = isDark,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.72f)) togetherWith
+                        (fadeOut(tween(180)) + scaleOut(targetScale = 0.72f))
+                },
+                label = "themeIconContent"
+            ) { dark ->
+                Icon(
+                    painter = painterResource(
+                        if (dark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
+                    ),
+                    contentDescription = stringResource(R.string.settings_launcher_dark_mode_title),
+                    tint = if (dark) palette.amberTint else palette.textSecondary,
+                    modifier = Modifier
+                        .size(19.dp)
+                        .rotate(rotation)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun TopBarActionIcon(
     icon: Painter,
     contentDescription: String?,
     onClick: () -> Unit
 ) {
+    val palette = flintPalette()
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color.White,
+        color = palette.cardBg,
         shadowElevation = 1.5.dp,
-        border = BorderStroke(1.dp, Color(0xFFF0EFEB)),
+        border = BorderStroke(1.dp, palette.border),
         modifier = Modifier
             .size(38.dp)
             .clickable(onClick = onClick)
@@ -572,7 +663,7 @@ private fun TopBarActionIcon(
             Icon(
                 painter = icon,
                 contentDescription = contentDescription,
-                tint = Color(0xFF374151),
+                tint = palette.textSecondary,
                 modifier = Modifier.size(19.dp)
             )
         }

@@ -58,6 +58,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.navigateTo
+import com.movtery.zalithlauncher.ui.theme.flintPalette
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 
 @Composable
@@ -142,6 +143,7 @@ private fun FlintCenterContent(
     onOpenLink: (String) -> Unit,
     toVersionManageScreen: () -> Unit
 ) {
+    val palette = flintPalette()
     Column(
         modifier = modifier.fillMaxHeight(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -153,7 +155,7 @@ private fun FlintCenterContent(
                 .weight(1f),
             shape = RoundedCornerShape(20.dp),
             shadowElevation = 3.dp,
-            border = BorderStroke(1.dp, Color(0xFFE5E7EB))
+            border = BorderStroke(1.dp, palette.borderStrong)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 // Background scenic wallpaper
@@ -290,16 +292,16 @@ private fun FlintCenterContent(
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_rocket_launch_filled),
-                iconBgColor = Color(0xFFFFEDD5),
-                iconTint = Color(0xFFEA580C),
+                iconBgColor = palette.orangeTintBg,
+                iconTint = palette.orangeTint,
                 title = "Easy to Use",
                 subtitle = "Launch and play with a single click"
             )
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_box),
-                iconBgColor = Color(0xFFDCFCE7),
-                iconTint = Color(0xFF16A34A),
+                iconBgColor = palette.emeraldTintBg,
+                iconTint = palette.emeraldTint,
                 title = "Custom Instances",
                 subtitle = "Manage your worlds and mods effortlessly",
                 onClick = toVersionManageScreen
@@ -307,16 +309,16 @@ private fun FlintCenterContent(
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_center_focus_strong_filled),
-                iconBgColor = Color(0xFFF3E8FF),
-                iconTint = Color(0xFF7C3AED),
+                iconBgColor = palette.purpleTintBg,
+                iconTint = palette.purpleTint,
                 title = "Safe & Lightweight",
                 subtitle = "Built for performance and privacy"
             )
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_favorite_filled),
-                iconBgColor = Color(0xFFFCE7F3),
-                iconTint = Color(0xFFDB2777),
+                iconBgColor = palette.pinkTintBg,
+                iconTint = palette.pinkTint,
                 title = "Community Driven",
                 subtitle = "Made with passion by players, for players"
             )
@@ -334,12 +336,13 @@ private fun FeatureCard(
     subtitle: String,
     onClick: () -> Unit = {}
 ) {
+    val palette = flintPalette()
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = palette.cardBg,
         shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, Color(0xFFF0EFEB))
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
@@ -364,14 +367,14 @@ private fun FeatureCard(
                     text = title,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1F2937),
+                    color = palette.textPrimary,
                     maxLines = 1
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     fontSize = 9.sp,
-                    color = Color(0xFF6B7280),
+                    color = palette.textSecondary,
                     lineHeight = 12.sp,
                     maxLines = 2
                 )
@@ -391,14 +394,15 @@ private fun FlintRightLaunchDock(
     toVersionManageScreen: () -> Unit,
     toVersionSettingsScreen: () -> Unit
 ) {
+    val palette = flintPalette()
     Surface(
         modifier = modifier
             .width(220.dp)
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = palette.cardBg,
         shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, Color(0xFFF0EFEB))
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
@@ -423,7 +427,7 @@ private fun FlintRightLaunchDock(
                     text = "Online",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF374151)
+                    color = palette.textSecondary
                 )
             }
 
@@ -466,14 +470,14 @@ private fun FlintRightLaunchDock(
                     text = account?.username ?: "hero",
                     fontSize = 16.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1F2937)
+                    color = palette.textPrimary
                 )
 
                 Spacer(Modifier.height(4.dp))
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF3F4F6),
+                    color = palette.chipBg,
                     modifier = Modifier.clickable(onClick = toAccountManageScreen)
                 ) {
                     Row(
@@ -483,14 +487,14 @@ private fun FlintRightLaunchDock(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .background(Color(0xFF9CA3AF), shape = CircleShape)
+                                .background(palette.textMuted, shape = CircleShape)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = account?.let { getAccountTypeName(it) } ?: "Offline",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF4B5563)
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -504,8 +508,8 @@ private fun FlintRightLaunchDock(
                 // Version Selector Card
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFFAFAFA),
-                    border = BorderStroke(1.dp, Color(0xFFEEEEEE)),
+                    color = palette.cardSubtleBg,
+                    border = BorderStroke(1.dp, palette.border),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = toVersionManageScreen)
@@ -525,13 +529,13 @@ private fun FlintRightLaunchDock(
                                 text = currentVersion?.getVersionName() ?: "1.16",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1F2937),
+                                color = palette.textPrimary,
                                 maxLines = 1
                             )
                             Text(
                                 text = "Minecraft " + (currentVersion?.getVersionName() ?: "1.16"),
                                 fontSize = 9.5.sp,
-                                color = Color(0xFF9CA3AF),
+                                color = palette.textMuted,
                                 maxLines = 1
                             )
                         }
@@ -542,7 +546,7 @@ private fun FlintRightLaunchDock(
                             Icon(
                                 painter = painterResource(R.drawable.ic_settings_filled),
                                 contentDescription = "Settings",
-                                tint = Color(0xFF9CA3AF),
+                                tint = palette.textMuted,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -553,7 +557,7 @@ private fun FlintRightLaunchDock(
                 Button(
                     onClick = { onLaunchGame(currentVersion) },
                     shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE04F26)),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)

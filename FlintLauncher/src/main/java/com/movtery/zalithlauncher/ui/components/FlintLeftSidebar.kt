@@ -5,6 +5,9 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +43,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
+import com.movtery.zalithlauncher.ui.theme.flintPalette
 
 @Composable
 fun FlintLeftSidebar(
@@ -52,6 +57,7 @@ fun FlintLeftSidebar(
     toSettingsScreen: () -> Unit,
     openFileManager: () -> Unit
 ) {
+    val palette = flintPalette()
     val isHomeSelected = currentScreenKey == null || currentScreenKey is NormalNavKey.LauncherMain
     val isInstancesSelected = currentScreenKey is NormalNavKey.VersionsManager || currentScreenKey is NestedNavKey.VersionSettings || currentScreenKey is NestedNavKey.VersionExport
     val isAssetsSelected = currentScreenKey is NestedNavKey.Download || currentScreenKey is NestedNavKey.AssetInfo
@@ -64,9 +70,9 @@ fun FlintLeftSidebar(
             .width(160.dp)
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = palette.cardBg,
         shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, Color(0xFFF0EFEB))
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
@@ -142,7 +148,8 @@ fun FlintLeftSidebar(
             // Manage Instances Bottom Card
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFF7F5F2),
+                color = palette.cardMutedBg,
+                border = BorderStroke(1.dp, palette.border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = toInstancesScreen)
@@ -154,13 +161,13 @@ fun FlintLeftSidebar(
                     Box(
                         modifier = Modifier
                             .size(28.dp)
-                            .background(Color(0xFFEFECE6), shape = RoundedCornerShape(8.dp)),
+                            .background(palette.amberTintBg, shape = RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_assignment_filled),
                             contentDescription = null,
-                            tint = Color(0xFFB45309),
+                            tint = palette.amberTint,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -170,21 +177,21 @@ fun FlintLeftSidebar(
                             text = "Manage",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1F2937),
+                            color = palette.textPrimary,
                             lineHeight = 11.sp
                         )
                         Text(
                             text = "Instances",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1F2937),
+                            color = palette.textPrimary,
                             lineHeight = 11.sp
                         )
                     }
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_right_rounded),
                         contentDescription = null,
-                        tint = Color(0xFF9CA3AF),
+                        tint = palette.textMuted,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -200,56 +207,48 @@ private fun SidebarNavItem(
     title: String,
     onClick: () -> Unit
 ) {
-    if (selected) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(36.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val palette = flintPalette()
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) palette.accent else Color.Transparent,
+        animationSpec = tween(220),
+        label = "navBg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) Color.White else palette.textSecondary,
+        animationSpec = tween(220),
+        label = "navContent"
+    )
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (selected) 3.5.dp else 0.dp,
+        animationSpec = tween(220),
+        label = "navIndicatorW"
+    )
+    val indicatorGap by animateDpAsState(
+        targetValue = if (selected) 5.dp else 0.dp,
+        animationSpec = tween(220),
+        label = "navIndicatorGap"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (selected) 36.dp else 34.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (indicatorWidth > 0.dp) {
             Box(
                 modifier = Modifier
-                    .width(3.5.dp)
+                    .width(indicatorWidth)
                     .height(22.dp)
-                    .background(Color(0xFFE04F26), shape = RoundedCornerShape(2.dp))
+                    .background(palette.accent, shape = RoundedCornerShape(2.dp))
             )
-            Spacer(Modifier.width(5.dp))
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFE04F26),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(onClick = onClick)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = title,
-                        color = Color.White,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            Spacer(Modifier.width(indicatorGap))
         }
-    } else {
         Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = Color.Transparent,
+            shape = RoundedCornerShape(if (selected) 16.dp else 14.dp),
+            color = containerColor,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(34.dp)
+                .fillMaxSize()
                 .clickable(onClick = onClick)
         ) {
             Row(
@@ -261,15 +260,15 @@ private fun SidebarNavItem(
                 Icon(
                     painter = icon,
                     contentDescription = null,
-                    tint = Color(0xFF4B5563),
+                    tint = contentColor,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = title,
-                    color = Color(0xFF374151),
+                    color = contentColor,
                     fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                 )
             }
         }

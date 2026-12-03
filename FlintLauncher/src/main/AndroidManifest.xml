@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -61,7 +62,7 @@
 
         <activity-alias
             android:label="@string/import_modpack"
-            android:name="com.flint.launcher.ImportModpackActivity"
+            android:name="${applicationId}.ImportModpackActivity"
             android:exported="true"
             android:targetActivity=".ui.activities.SplashActivity">
 
@@ -85,7 +86,7 @@
 
         <activity-alias
             android:label="@string/control_manage_import"
-            android:name="com.flint.launcher.ImportControlsActivity"
+            android:name="${applicationId}.ImportControlsActivity"
             android:exported="true"
             android:targetActivity=".ui.activities.SplashActivity">
 

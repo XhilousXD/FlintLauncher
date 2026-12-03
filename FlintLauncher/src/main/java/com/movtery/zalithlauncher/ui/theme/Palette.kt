@@ -21,10 +21,117 @@ package com.movtery.zalithlauncher.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+
+@Immutable
+data class FlintSurfacePalette(
+    val isDark: Boolean,
+    val cardBg: Color,
+    val cardSubtleBg: Color,
+    val cardMutedBg: Color,
+    val chipBg: Color,
+    val border: Color,
+    val borderStrong: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val accent: Color,
+    val orangeTintBg: Color,
+    val orangeTint: Color,
+    val emeraldTintBg: Color,
+    val emeraldTint: Color,
+    val emeraldBorder: Color,
+    val indigoTintBg: Color,
+    val indigoTint: Color,
+    val indigoBorder: Color,
+    val purpleTintBg: Color,
+    val purpleTint: Color,
+    val pinkTintBg: Color,
+    val pinkTint: Color,
+    val amberTintBg: Color,
+    val amberTint: Color,
+    val amberBorder: Color,
+    val enabledBg: Color,
+    val enabledText: Color,
+    val disabledBg: Color,
+    val disabledText: Color,
+)
+
+val FlintLightSurfacePalette = FlintSurfacePalette(
+    isDark = false,
+    cardBg = Color(0xFFFFFFFF),
+    cardSubtleBg = Color(0xFFFAFAFA),
+    cardMutedBg = Color(0xFFF7F5F2),
+    chipBg = Color(0xFFF3F4F6),
+    border = Color(0xFFF0EFEB),
+    borderStrong = Color(0xFFE5E7EB),
+    textPrimary = Color(0xFF1F2937),
+    textSecondary = Color(0xFF4B5563),
+    textMuted = Color(0xFF9CA3AF),
+    accent = Color(0xFFE04F26),
+    orangeTintBg = Color(0xFFFFEDD5),
+    orangeTint = Color(0xFFEA580C),
+    emeraldTintBg = Color(0xFFECFDF5),
+    emeraldTint = Color(0xFF16A34A),
+    emeraldBorder = Color(0xFFA7F3D0),
+    indigoTintBg = Color(0xFFF5F3FF),
+    indigoTint = Color(0xFF6366F1),
+    indigoBorder = Color(0xFFE0E7FF),
+    purpleTintBg = Color(0xFFF3E8FF),
+    purpleTint = Color(0xFF7C3AED),
+    pinkTintBg = Color(0xFFFCE7F3),
+    pinkTint = Color(0xFFDB2777),
+    amberTintBg = Color(0xFFFFFBEB),
+    amberTint = Color(0xFFD97706),
+    amberBorder = Color(0xFFFDE68A),
+    enabledBg = Color(0xFFDCFCE7),
+    enabledText = Color(0xFF16A34A),
+    disabledBg = Color(0xFFFEE2E2),
+    disabledText = Color(0xFFDC2626),
+)
+
+val FlintDarkSurfacePalette = FlintSurfacePalette(
+    isDark = true,
+    cardBg = Color(0xFF1A1614),
+    cardSubtleBg = Color(0xFF231D1A),
+    cardMutedBg = Color(0xFF2A231F),
+    chipBg = Color(0xFF302824),
+    border = Color(0xFF342C28),
+    borderStrong = Color(0xFF463B35),
+    textPrimary = Color(0xFFF5F2EF),
+    textSecondary = Color(0xFFC8BFB8),
+    textMuted = Color(0xFF8E857E),
+    accent = Color(0xFFF05A30),
+    orangeTintBg = Color(0xFF3B2116),
+    orangeTint = Color(0xFFFF8A65),
+    emeraldTintBg = Color(0xFF152920),
+    emeraldTint = Color(0xFF34D399),
+    emeraldBorder = Color(0xFF1F4736),
+    indigoTintBg = Color(0xFF201F38),
+    indigoTint = Color(0xFF818CF8),
+    indigoBorder = Color(0xFF32305A),
+    purpleTintBg = Color(0xFF291D3D),
+    purpleTint = Color(0xFFA78BFA),
+    pinkTintBg = Color(0xFF381A29),
+    pinkTint = Color(0xFFF472B6),
+    amberTintBg = Color(0xFF312614),
+    amberTint = Color(0xFFFBBF24),
+    amberBorder = Color(0xFF4F3C1E),
+    enabledBg = Color(0xFF163324),
+    enabledText = Color(0xFF4ADE80),
+    disabledBg = Color(0xFF3B191B),
+    disabledText = Color(0xFFF87171),
+)
+
+val LocalFlintPalette = staticCompositionLocalOf { FlintLightSurfacePalette }
+
+@Composable
+fun flintPalette(): FlintSurfacePalette = LocalFlintPalette.current
 
 /** 应用整体背景的颜色 */
 @Composable

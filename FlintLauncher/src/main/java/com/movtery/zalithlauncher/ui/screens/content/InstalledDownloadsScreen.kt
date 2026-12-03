@@ -6,6 +6,8 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,6 +56,7 @@ import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.theme.flintPalette
 import com.movtery.zalithlauncher.utils.file.formatFileSize
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -136,16 +139,18 @@ fun InstalledDownloadsScreen(
         }
     }
 
+    val palette = flintPalette()
+
     BaseScreen(
         screenKey = NormalNavKey.InstalledDownloads,
         currentKey = backScreenViewModel.mainScreen.currentKey
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color.White,
+            color = palette.cardBg,
             shape = RoundedCornerShape(22.dp),
             shadowElevation = 2.dp,
-            border = BorderStroke(1.dp, Color(0xFFF0EFEB))
+            border = BorderStroke(1.dp, palette.border)
         ) {
             Column(
                 modifier = Modifier
@@ -163,7 +168,7 @@ fun InstalledDownloadsScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_download_2_filled),
                                 contentDescription = null,
-                                tint = Color(0xFFE04F26),
+                                tint = palette.accent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -171,7 +176,7 @@ fun InstalledDownloadsScreen(
                                 text = "Installed Downloads & Content",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1F2937)
+                                color = palette.textPrimary
                             )
                         }
                         Text(
@@ -179,7 +184,7 @@ fun InstalledDownloadsScreen(
                                 "Instance: " + currentVersion!!.getVersionName()
                             } else "No instance selected",
                             fontSize = 11.5.sp,
-                            color = Color(0xFF6B7280),
+                            color = palette.textSecondary,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -196,7 +201,7 @@ fun InstalledDownloadsScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_refresh),
                                 contentDescription = "Refresh",
-                                tint = Color(0xFF4B5563),
+                                tint = palette.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -204,7 +209,7 @@ fun InstalledDownloadsScreen(
                         // Open Folder button
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFF3F4F6),
+                            color = palette.chipBg,
                             modifier = Modifier.clickable {
                                 gameDir?.let { dir ->
                                     eventViewModel.sendEvent(
@@ -220,7 +225,7 @@ fun InstalledDownloadsScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_folder_filled),
                                     contentDescription = null,
-                                    tint = Color(0xFF4B5563),
+                                    tint = palette.textSecondary,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -228,7 +233,7 @@ fun InstalledDownloadsScreen(
                                     text = "Open Folder",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF374151)
+                                    color = palette.textPrimary
                                 )
                             }
                         }
@@ -236,7 +241,7 @@ fun InstalledDownloadsScreen(
                         // Get More in Assets button
                         Button(
                             onClick = toAssetsScreen,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE04F26)),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(
@@ -267,9 +272,9 @@ fun InstalledDownloadsScreen(
                     StatOverviewCard(
                         modifier = Modifier.weight(1f),
                         icon = R.drawable.ic_extension_outlined,
-                        iconTint = Color(0xFF6366F1),
-                        cardBg = Color(0xFFF5F3FF),
-                        borderColor = Color(0xFFE0E7FF),
+                        iconTint = palette.indigoTint,
+                        cardBg = palette.indigoTintBg,
+                        borderColor = palette.indigoBorder,
                         count = modsList.size,
                         title = "Mods Installed",
                         subtitle = "JAR Mods loaded"
@@ -279,9 +284,9 @@ fun InstalledDownloadsScreen(
                     StatOverviewCard(
                         modifier = Modifier.weight(1f),
                         icon = R.drawable.ic_format_paint_outlined,
-                        iconTint = Color(0xFF10B981),
-                        cardBg = Color(0xFFECFDF5),
-                        borderColor = Color(0xFFA7F3D0),
+                        iconTint = palette.emeraldTint,
+                        cardBg = palette.emeraldTintBg,
+                        borderColor = palette.emeraldBorder,
                         count = resourcePacksList.size,
                         title = "Resource Packs",
                         subtitle = "Texture & Sound packs"
@@ -291,9 +296,9 @@ fun InstalledDownloadsScreen(
                     StatOverviewCard(
                         modifier = Modifier.weight(1f),
                         icon = R.drawable.ic_lightbulb,
-                        iconTint = Color(0xFFF59E0B),
-                        cardBg = Color(0xFFFFFBEB),
-                        borderColor = Color(0xFFFDE68A),
+                        iconTint = palette.amberTint,
+                        cardBg = palette.amberTintBg,
+                        borderColor = palette.amberBorder,
                         count = shadersList.size,
                         title = "Shaders Installed",
                         subtitle = "Visual & Lighting packs"
@@ -347,27 +352,27 @@ fun InstalledDownloadsScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_download_2_outlined),
                                 contentDescription = null,
-                                tint = Color(0xFFD1D5DB),
+                                tint = palette.textMuted,
                                 modifier = Modifier.size(48.dp)
                             )
                             Text(
                                 text = "No items installed in this category yet",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF6B7280)
+                                color = palette.textSecondary
                             )
                             Text(
                                 text = "Explore and download mods, shaders, and resource packs from the Assets store!",
                                 fontSize = 11.5.sp,
-                                color = Color(0xFF9CA3AF)
+                                color = palette.textMuted
                             )
                             Spacer(Modifier.height(4.dp))
                             Button(
                                 onClick = toAssetsScreen,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE04F26)),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text("Browse in Assets Store ➔", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Browse in Assets Store ➔", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
@@ -424,7 +429,7 @@ fun InstalledDownloadsScreen(
                 Text(
                     text = "Are you sure you want to delete this file from your instance? This action cannot be undone.",
                     fontSize = 13.sp,
-                    color = Color(0xFF4B5563)
+                    color = palette.textSecondary
                 )
             },
             confirmButton = {
@@ -459,6 +464,7 @@ private fun StatOverviewCard(
     title: String,
     subtitle: String
 ) {
+    val palette = flintPalette()
     Surface(
         modifier = modifier.height(68.dp),
         shape = RoundedCornerShape(16.dp),
@@ -474,7 +480,7 @@ private fun StatOverviewCard(
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .background(Color.White, shape = RoundedCornerShape(12.dp)),
+                    .background(palette.cardBg, shape = RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -490,20 +496,20 @@ private fun StatOverviewCard(
                     text = "$count",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1F2937),
+                    color = palette.textPrimary,
                     lineHeight = 22.sp
                 )
                 Text(
                     text = title,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF374151),
+                    color = palette.textSecondary,
                     lineHeight = 13.sp
                 )
                 Text(
                     text = subtitle,
                     fontSize = 9.sp,
-                    color = Color(0xFF6B7280),
+                    color = palette.textMuted,
                     lineHeight = 10.sp,
                     maxLines = 1
                 )
@@ -518,16 +524,27 @@ private fun FilterTabChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val palette = flintPalette()
+    val chipColor by animateColorAsState(
+        targetValue = if (selected) palette.accent else palette.chipBg,
+        animationSpec = tween(220),
+        label = "chipColor"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) Color.White else palette.textSecondary,
+        animationSpec = tween(220),
+        label = "chipTextColor"
+    )
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) Color(0xFFE04F26) else Color(0xFFF3F4F6),
+        color = chipColor,
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Text(
             text = title,
             fontSize = 11.5.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color.White else Color(0xFF4B5563),
+            color = labelColor,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
@@ -540,10 +557,11 @@ private fun InstalledItemRow(
     onDelete: () -> Unit,
     onOpenFileDir: () -> Unit
 ) {
+    val palette = flintPalette()
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFFFAFAFA),
-        border = BorderStroke(1.dp, Color(0xFFEEEEEE)),
+        color = palette.cardSubtleBg,
+        border = BorderStroke(1.dp, palette.border),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -559,16 +577,16 @@ private fun InstalledItemRow(
                 else -> R.drawable.ic_download_2_filled
             }
             val iconTint = when (item.category) {
-                ContentCategory.MODS -> Color(0xFF6366F1)
-                ContentCategory.RESOURCE_PACKS -> Color(0xFF10B981)
-                ContentCategory.SHADERS -> Color(0xFFF59E0B)
-                else -> Color(0xFFE04F26)
+                ContentCategory.MODS -> palette.indigoTint
+                ContentCategory.RESOURCE_PACKS -> palette.emeraldTint
+                ContentCategory.SHADERS -> palette.amberTint
+                else -> palette.accent
             }
 
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .background(iconTint.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)),
+                    .background(iconTint.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -586,7 +604,7 @@ private fun InstalledItemRow(
                     text = item.file.name,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1F2937),
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -597,19 +615,19 @@ private fun InstalledItemRow(
                     Text(
                         text = formatFileSize(item.file.length()),
                         fontSize = 10.sp,
-                        color = Color(0xFF9CA3AF)
+                        color = palette.textMuted
                     )
                     if (item.category == ContentCategory.MODS) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = if (item.isEnabled) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
+                            color = if (item.isEnabled) palette.enabledBg else palette.disabledBg,
                             modifier = Modifier.clickable(onClick = onToggleEnabled)
                         ) {
                             Text(
                                 text = if (item.isEnabled) "Enabled" else "Disabled",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (item.isEnabled) Color(0xFF16A34A) else Color(0xFFDC2626),
+                                color = if (item.isEnabled) palette.enabledText else palette.disabledText,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -625,7 +643,7 @@ private fun InstalledItemRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_folder_filled),
                     contentDescription = "Folder",
-                    tint = Color(0xFF9CA3AF),
+                    tint = palette.textMuted,
                     modifier = Modifier.size(15.dp)
                 )
             }

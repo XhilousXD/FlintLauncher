@@ -23,65 +23,134 @@ import androidx.core.animation.addListener
 import androidx.core.graphics.createBitmap
 import kotlin.math.hypot
 
+object ThemeRevealOrigin {
+    @Volatile
+    var x: Float? = null
+
+    @Volatile
+    var y: Float? = null
+
+    fun set(centerX: Float, centerY: Float) {
+        x = centerX
+        y = centerY
+    }
+
+    fun consume(): Pair<Float, Float>? {
+        val cx = x
+        val cy = y
+        x = null
+        y = null
+        return if (cx != null && cy != null) cx to cy else null
+    }
+}
+
 fun Context.activeMaskView(
-    animTime: Long = 800,
+    animTime: Long = 680L,
     maskComplete: () -> Unit,
     maskAnimFinish: () -> Unit
 ) {
-    val windows=(this as Activity).window
-    val rootView = windows.decorView.rootView as ViewGroup
-    captureView(rootView,windows) {
-        val bitmap = it
-        val maskView = MaskView(this, bitmap)
-        rootView.addView(maskView)
+    val activity = this as? Activity
+    val windows = activity?.window
+    val rootView = windows?.decorView?.rootView as? ViewGroup
+    if (windows == null || rootView == null || rootView.width <= 0 || rootView.height <= 0) {
+        ThemeRevealOrigin.consume()
         maskComplete()
-        maskView.animActive(animTime) {
-            rootView.removeView(maskView)
+        maskAnimFinish()
+        return
+    }
+
+    val origin = ThemeRevealOrigin.consume()
+    captureView(
+        view = rootView,
+        window = windows,
+        bitmapCallback = { bitmap ->
+            val ox = origin?.first ?: 0f
+            val oy = origin?.second ?: (rootView.height / 2f)
+            val maskView = MaskView(this, bitmap, ox, oy)
+            rootView.addView(maskView)
+            maskComplete()
+            maskView.animActive(animTime) {
+                rootView.removeView(maskView)
+                if (!bitmap.isRecycled) {
+                    bitmap.recycle()
+                }
+                maskAnimFinish()
+            }
+        },
+        onError = {
+            maskComplete()
             maskAnimFinish()
         }
-    }
+    )
 }
-private fun captureView(view: View, window: Window, bitmapCallback: (Bitmap)->Unit) {
-    // Above Android O, use PixelCopy
+
+private fun captureView(
+    view: View,
+    window: Window,
+    bitmapCallback: (Bitmap) -> Unit,
+    onError: () -> Unit
+) {
+    if (view.width <= 0 || view.height <= 0) {
+        onError()
+        return
+    }
     val bitmap = createBitmap(view.width, view.height)
     val location = IntArray(2)
     view.getLocationInWindow(location)
-    PixelCopy.request(window,
-        Rect(location[0], location[1], location[0] + view.width, location[1] + view.height),
-        bitmap,
-        {
-            if (it == PixelCopy.SUCCESS) {
-                bitmapCallback.invoke(bitmap)
-            }
-        },
-        Handler(Looper.getMainLooper())
-    )
+    runCatching {
+        PixelCopy.request(
+            window,
+            Rect(location[0], location[1], location[0] + view.width, location[1] + view.height),
+            bitmap,
+            { result ->
+                if (result == PixelCopy.SUCCESS) {
+                    bitmapCallback.invoke(bitmap)
+                } else {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                    onError()
+                }
+            },
+            Handler(Looper.getMainLooper())
+        )
+    }.onFailure {
+        if (!bitmap.isRecycled) bitmap.recycle()
+        onError()
+    }
 }
 
 @SuppressLint("ViewConstructor")
 private class MaskView(
     context: Context,
-    private var bitmap: Bitmap
+    private var bitmap: Bitmap,
+    private val originX: Float,
+    private val originY: Float
 ) : View(context) {
     private var maskRadius = 0f
     private val paint = Paint(ANTI_ALIAS_FLAG)
 
     @SuppressLint("DrawAllocation")
     override fun onDraw(canvas: Canvas) = with(canvas) {
+        if (bitmap.isRecycled) return@with
         val layer = saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         drawBitmap(bitmap, 0f, 0f, null)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        paint.maskFilter = BlurMaskFilter(60f, BlurMaskFilter.Blur.NORMAL)
-        drawCircle(0f, height.toFloat() / 2f, maskRadius, paint)
+        paint.maskFilter = BlurMaskFilter(64f, BlurMaskFilter.Blur.NORMAL)
+        drawCircle(originX, originY, maskRadius, paint)
         paint.xfermode = null
         restoreToCount(layer)
     }
 
     fun animActive(animTime: Long, animFinish: () -> Unit) {
-        ValueAnimator.ofFloat(
-            0f,
-            hypot(rootView.width.toFloat(), rootView.height.toFloat())
-        ).apply {
+        val w = width.takeIf { it > 0 }?.toFloat() ?: rootView.width.toFloat()
+        val h = height.takeIf { it > 0 }?.toFloat() ?: rootView.height.toFloat()
+        val maxRadius = maxOf(
+            hypot(originX, originY),
+            hypot(w - originX, originY),
+            hypot(originX, h - originY),
+            hypot(w - originX, h - originY)
+        ) + 80f
+
+        ValueAnimator.ofFloat(0f, maxRadius).apply {
             duration = animTime
             interpolator = AccelerateDecelerateInterpolator()
             addUpdateListener { valueAnimator ->

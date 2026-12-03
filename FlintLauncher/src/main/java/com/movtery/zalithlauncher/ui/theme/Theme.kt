@@ -675,7 +675,8 @@ fun FlintLauncherTheme(
 
     CompositionLocalProvider(
         LocalBackgroundViewModel provides backgroundViewModel,
-        LocalFestivals provides festivals
+        LocalFestivals provides festivals,
+        LocalFlintPalette provides if (currentDarkTheme) FlintDarkSurfacePalette else FlintLightSurfacePalette
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,

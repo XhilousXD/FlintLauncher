@@ -112,6 +112,9 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCa
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.TextInputSettingsCard
 import com.movtery.zalithlauncher.ui.systemLocaleStringResource
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.movtery.zalithlauncher.ui.theme.components.ThemeRevealOrigin
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
@@ -197,13 +200,25 @@ fun LauncherSettingsScreen(
                         }
                     )
 
+                    var darkModeCenter by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
                     ListSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val bounds = coords.boundsInWindow()
+                                darkModeCenter = androidx.compose.ui.geometry.Offset(
+                                    x = (bounds.left + bounds.right) / 2f,
+                                    y = (bounds.top + bounds.bottom) / 2f
+                                )
+                            },
                         position = CardPosition.Middle,
                         unit = AllSettings.launcherDarkMode,
                         items = DarkMode.entries,
                         title = stringResource(R.string.settings_launcher_dark_mode_title),
-                        getItemText = { stringResource(it.textRes) }
+                        getItemText = { stringResource(it.textRes) },
+                        onValueChange = {
+                            darkModeCenter?.let { c -> ThemeRevealOrigin.set(c.x, c.y) }
+                        }
                     )
 
                     ListSettingsCard(

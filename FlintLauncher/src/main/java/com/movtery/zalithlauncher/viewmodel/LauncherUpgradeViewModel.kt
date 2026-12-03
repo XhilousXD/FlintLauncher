@@ -19,6 +19,9 @@
 package com.movtery.zalithlauncher.viewmodel
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +56,11 @@ import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
+import com.movtery.zalithlauncher.path.SUPABASE_PUBLISHABLE_KEY
+import com.movtery.zalithlauncher.path.URL_NETLIFY_BASE
+import com.movtery.zalithlauncher.path.URL_SUPABASE_PROJECT
 import com.movtery.zalithlauncher.path.URL_USER_AGENT
+import com.movtery.zalithlauncher.path.isSupabaseHost
 import com.movtery.zalithlauncher.path.resolveUpdateFeedUrls
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.components.MarqueeText
@@ -68,20 +75,28 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.safeBodyAsJson
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val TAG = "LauncherUpgradeVM"
 
@@ -121,6 +136,17 @@ class LauncherUpgradeViewModel : ViewModel() {
     private val checkMutex = Mutex()
     private var downloadJob: Job? = null
 
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var realtimeSocket: WebSocket? = null
+    private var realtimeHeartbeatJob: Job? = null
+    private var realtimeReconnectJob: Job? = null
+    private val phoenixRef = AtomicInteger(1)
+    @Volatile
+    private var appOnline: Boolean = false
+    @Volatile
+    private var wasPreviouslyOnline: Boolean? = null
+
     private fun isWithinRateLimit(
         time: Long,
         lastCheckTime: Long
@@ -132,6 +158,204 @@ class LauncherUpgradeViewModel : ViewModel() {
 
     private fun updateLastCheckTime() {
         AllSettings.lastUpgradeCheck.save(System.currentTimeMillis())
+    }
+
+    private fun isNetworkConnected(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val activeNetwork = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /**
+     * Watches Wi-Fi and Mobile Data transitions and keeps a lightweight Supabase Realtime listener active
+     * so new APK releases trigger immediate in-app upgrade prompts as soon as they are published.
+     */
+    fun observeNetworkAndRealtime(context: Context) {
+        if (networkCallback != null) return
+        val appContext = context.applicationContext
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return
+        connectivityManager = cm
+
+        appOnline = isNetworkConnected(appContext)
+        wasPreviouslyOnline = appOnline
+        if (appOnline) {
+            connectRealtimeListener()
+        }
+
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val prev = wasPreviouslyOnline
+                appOnline = true
+                wasPreviouslyOnline = true
+                connectRealtimeListener()
+                if (prev == false) {
+                    checkSilently(minCooldownMs = 5_000L, respectIgnored = true)
+                }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                val hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                val prev = wasPreviouslyOnline
+                appOnline = hasInternet
+                wasPreviouslyOnline = hasInternet
+                if (hasInternet) {
+                    connectRealtimeListener()
+                    if (prev == false) {
+                        checkSilently(minCooldownMs = 5_000L, respectIgnored = true)
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                val stillOnline = isNetworkConnected(appContext)
+                appOnline = stillOnline
+                wasPreviouslyOnline = stillOnline
+                if (!stillOnline) {
+                    disconnectRealtimeListener()
+                }
+            }
+        }
+        networkCallback = callback
+        runCatching {
+            cm.registerDefaultNetworkCallback(callback)
+        }.onFailure {
+            networkCallback = null
+        }
+    }
+
+    fun stopNetworkAndRealtime() {
+        val cm = connectivityManager
+        val cb = networkCallback
+        if (cm != null && cb != null) {
+            runCatching { cm.unregisterNetworkCallback(cb) }
+        }
+        networkCallback = null
+        connectivityManager = null
+        disconnectRealtimeListener()
+    }
+
+    override fun onCleared() {
+        stopNetworkAndRealtime()
+        super.onCleared()
+    }
+
+    /**
+     * Checks cleanly when returning to the foreground on Wi-Fi or Mobile Data.
+     */
+    fun checkOnResume(context: Context) {
+        val online = isNetworkConnected(context)
+        appOnline = online
+        if (!online) return
+        connectRealtimeListener()
+        if (operation == LauncherUpgradeOperation.None) {
+            checkSilently(minCooldownMs = TimeUnit.SECONDS.toMillis(15L), respectIgnored = true)
+        }
+    }
+
+    private fun checkSilently(
+        minCooldownMs: Long,
+        respectIgnored: Boolean
+    ) {
+        viewModelScope.launch {
+            checkMutex.withLock {
+                if (minCooldownMs > 0L && isWithinRateLimit(minCooldownMs, AllSettings.lastUpgradeCheck.getValue())) {
+                    return@withLock
+                }
+                val data = fetchRemoteData()
+                if (data != null) {
+                    checkForUpgrade(
+                        data = data,
+                        lastIgnored = AllSettings.lastIgnoredVersion.getValue(),
+                        ignoreDismissedVersions = respectIgnored,
+                        onUpgrade = { upgrade ->
+                            if (operation == LauncherUpgradeOperation.None) {
+                                operation = LauncherUpgradeOperation.Upgrade(upgrade)
+                            }
+                        }
+                    )
+                    updateLastCheckTime()
+                }
+            }
+        }
+    }
+
+    private fun connectRealtimeListener() {
+        if (realtimeSocket != null) return
+        val wsUrl = URL_SUPABASE_PROJECT.replaceFirst("https://", "wss://") +
+            "/realtime/v1/websocket?apikey=$SUPABASE_PUBLISHABLE_KEY&vsn=1.0.0"
+
+        val request = Request.Builder()
+            .url(wsUrl)
+            .header("User-Agent", URL_USER_AGENT)
+            .build()
+
+        realtimeReconnectJob?.cancel()
+        realtimeSocket = DOWNLOAD_OKHTTP_CLIENT.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                Logger.info(TAG, "Supabase Realtime connected for instant release alerts")
+                val joinMsg = """
+                    {"topic":"realtime:public:flint_releases","event":"phx_join","payload":{"config":{"broadcast":{"self":false},"presence":{"key":""},"postgres_changes":[{"event":"*","schema":"public","table":"flint_releases"}]}},"ref":"${phoenixRef.getAndIncrement()}"}
+                """.trimIndent()
+                webSocket.send(joinMsg)
+
+                realtimeHeartbeatJob?.cancel()
+                realtimeHeartbeatJob = viewModelScope.launch(Dispatchers.IO) {
+                    while (isActive && realtimeSocket === webSocket) {
+                        delay(25_000L)
+                        val hb = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${phoenixRef.getAndIncrement()}"}"""
+                        webSocket.send(hb)
+                    }
+                }
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (text.contains("\"postgres_changes\"")) {
+                    Logger.info(TAG, "Realtime release update received from Supabase; refreshing immediately")
+                    checkSilently(minCooldownMs = 0L, respectIgnored = true)
+                }
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (realtimeSocket === webSocket) {
+                    realtimeSocket = null
+                }
+                realtimeHeartbeatJob?.cancel()
+                Logger.info(TAG, "Supabase Realtime disconnected: ${t.message}")
+                scheduleRealtimeReconnect()
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (realtimeSocket === webSocket) {
+                    realtimeSocket = null
+                }
+                realtimeHeartbeatJob?.cancel()
+                if (appOnline) {
+                    scheduleRealtimeReconnect()
+                }
+            }
+        })
+    }
+
+    private fun scheduleRealtimeReconnect() {
+        if (!appOnline || realtimeReconnectJob?.isActive == true) return
+        realtimeReconnectJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(10_000L)
+            if (appOnline) {
+                connectRealtimeListener()
+            }
+        }
+    }
+
+    private fun disconnectRealtimeListener() {
+        realtimeReconnectJob?.cancel()
+        realtimeReconnectJob = null
+        realtimeHeartbeatJob?.cancel()
+        realtimeHeartbeatJob = null
+        realtimeSocket?.close(1000, "Client detached")
+        realtimeSocket = null
     }
 
     /**
@@ -357,8 +581,12 @@ class LauncherUpgradeViewModel : ViewModel() {
     private fun resolveRelativeFileUris(feedUrl: String, data: RemoteData): RemoteData {
         val baseOrigin = runCatching {
             val u = URI(feedUrl)
-            if (u.scheme != null && u.authority != null) "${u.scheme}://${u.authority}" else null
-        }.getOrNull() ?: return data
+            when {
+                isSupabaseHost(u.host ?: "") -> URL_NETLIFY_BASE
+                u.scheme != null && u.authority != null -> "${u.scheme}://${u.authority}"
+                else -> URL_NETLIFY_BASE
+            }
+        }.getOrDefault(URL_NETLIFY_BASE)
 
         return data.copy(
             files = data.files.map { file ->
@@ -374,12 +602,20 @@ class LauncherUpgradeViewModel : ViewModel() {
     private suspend fun fetchRemoteData(): RemoteData? {
         return withContext(Dispatchers.IO) {
             val candidates = resolveUpdateFeedUrls(AllSettings.updateServerUrl.getValue())
+            val ts = System.currentTimeMillis()
             for (feedUrl in candidates) {
+                val isLocal = feedUrl.startsWith("http://127.0.0.1") || feedUrl.startsWith("http://10.0.2.2")
+                val requestUrl = if (!isLocal && '?' !in feedUrl) "$feedUrl?ts=$ts" else feedUrl
                 val parsed = runCatching {
-                    val data = GLOBAL_CLIENT.get(feedUrl) {
+                    val data = GLOBAL_CLIENT.get(requestUrl) {
+                        header(HttpHeaders.CacheControl, "no-cache")
+                        header("Pragma", "no-cache")
+                        if (feedUrl.contains("supabase.co")) {
+                            header("apikey", SUPABASE_PUBLISHABLE_KEY)
+                        }
                         timeout {
-                            connectTimeoutMillis = 2500L
-                            requestTimeoutMillis = 8000L
+                            connectTimeoutMillis = if (isLocal) 1500L else 6000L
+                            requestTimeoutMillis = if (isLocal) 3500L else 12000L
                         }
                     }.safeBodyAsJson<RemoteData>()
                     resolveRelativeFileUris(feedUrl, data)

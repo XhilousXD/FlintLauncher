@@ -56,19 +56,42 @@ const val URL_GITHUB_RENDERER_PLUGINS = "https://github.com/ShirosakiMio/FCLRend
 const val URL_GITHUB_DRIVER_PLUGINS = "https://github.com/FCL-Team/FCLDriverPlugin/releases/tag/Turnip"
 const val URL_GITHUB_NATIVE_LIB_PLUGINS = "https://github.com/XhilousXD/FlintLauncher/releases"
 
+const val URL_SUPABASE_PROJECT: String = "https://paescpveibpaqewypqvp.supabase.co"
+const val SUPABASE_PUBLISHABLE_KEY: String = "sb_publishable_nUUwohKMavZRubao61o_bA_FoP741C-"
+const val URL_SUPABASE_LATEST_RPC: String = "$URL_SUPABASE_PROJECT/rest/v1/rpc/get_latest_flint_release"
+const val URL_NETLIFY_BASE: String = "https://flintlauncher.netlify.app"
+const val URL_NETLIFY_LATEST_API: String = "$URL_NETLIFY_BASE/api/v1/latest"
+const val URL_NETLIFY_LATEST_MANIFEST: String = "$URL_NETLIFY_BASE/releases/latest.json"
+
 const val URL_UPDATE_LOCAL_ADB: String = "http://127.0.0.1:3456"
 const val URL_UPDATE_EMULATOR: String = "http://10.0.2.2:3456"
 const val URL_UPDATE_FALLBACK_MANIFEST: String =
     "https://raw.githubusercontent.com/XhilousXD/FlintLauncher/main/releases/latest.json"
 
+private fun isLocalOrLanHost(rawUrl: String): Boolean {
+    val host = rawUrl.lowercase()
+    return host.startsWith("localhost") ||
+        host.startsWith("127.") ||
+        host.startsWith("10.") ||
+        host.startsWith("192.168.") ||
+        host.startsWith("172.")
+}
+
 fun normalizeUpdateFeedUrl(raw: String): String {
     val trimmed = raw.trim().trimEnd('/')
     if (trimmed.isEmpty()) return ""
-    val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
+    val withScheme = if ("://" in trimmed) {
+        trimmed
+    } else if (isLocalOrLanHost(trimmed)) {
+        "http://$trimmed"
+    } else {
+        "https://$trimmed"
+    }
     return when {
         withScheme.endsWith(".json", ignoreCase = true) -> withScheme
         withScheme.endsWith("/api/v1/latest", ignoreCase = true) -> withScheme
         withScheme.endsWith("/latest", ignoreCase = true) -> withScheme
+        withScheme.endsWith("/get_latest_flint_release", ignoreCase = true) -> withScheme
         else -> "$withScheme/api/v1/latest"
     }
 }
@@ -77,11 +100,18 @@ fun resolveUpdateFeedUrls(customServerUrl: String): List<String> {
     val custom = normalizeUpdateFeedUrl(customServerUrl)
     if (custom.isNotEmpty()) return listOf(custom)
     return listOf(
+        URL_SUPABASE_LATEST_RPC,
+        URL_NETLIFY_LATEST_API,
+        URL_NETLIFY_LATEST_MANIFEST,
+        URL_UPDATE_FALLBACK_MANIFEST,
         "$URL_UPDATE_LOCAL_ADB/api/v1/latest",
-        "$URL_UPDATE_EMULATOR/api/v1/latest",
-        URL_UPDATE_FALLBACK_MANIFEST
+        "$URL_UPDATE_EMULATOR/api/v1/latest"
     )
 }
+
+fun isSupabaseHost(host: String): Boolean =
+    host.equals("paescpveibpaqewypqvp.supabase.co", ignoreCase = true) ||
+        host.endsWith(".supabase.co", ignoreCase = true)
 
 
 private fun isCurseForgeHost(host: String): Boolean =
@@ -156,6 +186,9 @@ val GLOBAL_CLIENT = HttpClient(OkHttp) {
             if (apiKey.isNotBlank()) {
                 context.header("x-api-key", apiKey)
             }
+        }
+        if (isSupabaseHost(context.url.host) && !context.headers.contains("apikey")) {
+            context.header("apikey", SUPABASE_PUBLISHABLE_KEY)
         }
     }
 }

@@ -5,6 +5,9 @@ import com.movtery.zalithlauncher.game.download.assets.platform.Platform
 import com.movtery.zalithlauncher.game.download.assets.platform.enabledPlatforms
 import com.movtery.zalithlauncher.game.download.assets.platform.resolveActivePlatform
 import com.movtery.zalithlauncher.path.GLOBAL_JSON
+import com.movtery.zalithlauncher.path.URL_NETLIFY_LATEST_API
+import com.movtery.zalithlauncher.path.URL_NETLIFY_LATEST_MANIFEST
+import com.movtery.zalithlauncher.path.URL_SUPABASE_LATEST_RPC
 import com.movtery.zalithlauncher.path.URL_UPDATE_EMULATOR
 import com.movtery.zalithlauncher.path.URL_UPDATE_FALLBACK_MANIFEST
 import com.movtery.zalithlauncher.path.URL_UPDATE_LOCAL_ADB
@@ -20,6 +23,7 @@ class UpdateBridgeTest {
         assertEquals("", normalizeUpdateFeedUrl("   "))
         assertEquals("http://192.168.1.4:3456/api/v1/latest", normalizeUpdateFeedUrl("192.168.1.4:3456"))
         assertEquals("http://192.168.1.4:3456/api/v1/latest", normalizeUpdateFeedUrl("http://192.168.1.4:3456/"))
+        assertEquals("https://flintlauncher.netlify.app/api/v1/latest", normalizeUpdateFeedUrl("flintlauncher.netlify.app"))
         assertEquals("https://flint.example.com/api/v1/latest", normalizeUpdateFeedUrl("https://flint.example.com/api/v1/latest"))
         assertEquals("https://example.com/releases/latest.json", normalizeUpdateFeedUrl("https://example.com/releases/latest.json"))
     }
@@ -29,9 +33,12 @@ class UpdateBridgeTest {
         val defaults = resolveUpdateFeedUrls("")
         assertEquals(
             listOf(
+                URL_SUPABASE_LATEST_RPC,
+                URL_NETLIFY_LATEST_API,
+                URL_NETLIFY_LATEST_MANIFEST,
+                URL_UPDATE_FALLBACK_MANIFEST,
                 "$URL_UPDATE_LOCAL_ADB/api/v1/latest",
-                "$URL_UPDATE_EMULATOR/api/v1/latest",
-                URL_UPDATE_FALLBACK_MANIFEST
+                "$URL_UPDATE_EMULATOR/api/v1/latest"
             ),
             defaults
         )

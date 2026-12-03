@@ -219,6 +219,7 @@ class MainActivity : BaseAppCompatActivity() {
                 launcherUpgradeViewModel.checkOnAppStart()
             }
         }
+        launcherUpgradeViewModel.observeNetworkAndRealtime(applicationContext)
 
         //错误信息展示
         lifecycleScope.launch {
@@ -528,6 +529,7 @@ class MainActivity : BaseAppCompatActivity() {
     }
 
     override fun onDestroy() {
+        launcherUpgradeViewModel.stopNetworkAndRealtime()
         fmEventRegistrar?.stop()
         fmEventRegistrar = null
         super.onDestroy()
@@ -823,6 +825,7 @@ class MainActivity : BaseAppCompatActivity() {
     override fun onResume() {
         super.onResume()
         ControlManager.checkDefaultAndRefresh(this@MainActivity)
+        launcherUpgradeViewModel.checkOnResume(applicationContext)
     }
 
     @SuppressLint("RestrictedApi")

@@ -66,6 +66,8 @@ fun UpgradeFilesDialog(
 
     val current = remember(data) {
         data.files.find { it.arch == currentArch }
+            ?: data.files.find { it.arch == RemoteData.RemoteFile.Arch.ALL }
+            ?: data.files.firstOrNull()
     }
 
     SimpleListDialog(

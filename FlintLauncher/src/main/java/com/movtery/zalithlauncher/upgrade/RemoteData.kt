@@ -49,7 +49,7 @@ data class RemoteData(
     @SerialName("default_body")
     val defaultBody: RemoteBody,
     @SerialName("bodies")
-    val bodies: List<RemoteBody>
+    val bodies: List<RemoteBody> = emptyList()
 ) {
     /**
      * 网盘链接，按语言区分
@@ -96,7 +96,9 @@ data class RemoteData(
         @SerialName("arch")
         val arch: Arch,
         @SerialName("size")
-        val size: Long = 0L
+        val size: Long = 0L,
+        @SerialName("sha256")
+        val sha256: String? = null
     ) {
         @Serializable
         enum class Arch {

@@ -447,6 +447,11 @@ object AllSettings : SettingsRegistry() {
     val lastIgnoredVersion = intSetting("lastIgnoredVersion", null)
 
     /**
+     * Custom Flint Web update backend bridge base/feed URL
+     */
+    val updateServerUrl = stringSetting("updateServerUrl", "")
+
+    /**
      * 启动器日志保留天数
      */
     val launcherLogRetentionDays = intSetting("launcherLogRetentionDays", 7, 1..14)

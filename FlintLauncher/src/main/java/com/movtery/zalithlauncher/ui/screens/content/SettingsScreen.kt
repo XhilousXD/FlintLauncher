@@ -224,6 +224,9 @@ private fun NavigationUI(
                         key = key,
                         settingsScreenKey = settingsScreenKey,
                         mainScreenKey = mainScreenKey,
+                        checkUpdate = {
+                            eventViewModel.sendEvent(EventViewModel.Event.CheckUpdate)
+                        },
                         submitError = submitError,
                     )
                 }

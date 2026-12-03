@@ -110,6 +110,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettin
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.TextInputSettingsCard
 import com.movtery.zalithlauncher.ui.systemLocaleStringResource
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.theme.cardColor
@@ -139,6 +140,7 @@ fun LauncherSettingsScreen(
     key: NestedNavKey.Settings,
     settingsScreenKey: TitledNavKey?,
     mainScreenKey: TitledNavKey?,
+    checkUpdate: () -> Unit = {},
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
 ) {
     val context = LocalContext.current
@@ -451,6 +453,46 @@ fun LauncherSettingsScreen(
                                     }
                                 )
                             )
+                        }
+                    )
+                }
+            }
+
+            AnimatedItem(scope) { yOffset ->
+                SettingsCardColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = yOffset.roundToPx()) }
+                ) {
+                    TextInputSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Top,
+                        unit = AllSettings.updateServerUrl,
+                        title = stringResource(R.string.settings_launcher_update_bridge_url_title),
+                        summary = stringResource(R.string.settings_launcher_update_bridge_url_summary),
+                        label = stringResource(R.string.settings_launcher_update_bridge_url_hint),
+                        onValueChange = {
+                            AllSettings.lastUpgradeCheck.save(0L)
+                        }
+                    )
+
+                    SettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        title = stringResource(R.string.upgrade_title),
+                        summary = stringResource(R.string.settings_launcher_update_check_summary),
+                        onClick = checkUpdate
+                    )
+
+                    SettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        title = stringResource(R.string.settings_launcher_update_reset_ignored_title),
+                        summary = stringResource(R.string.settings_launcher_update_reset_ignored_summary),
+                        onClick = {
+                            AllSettings.lastIgnoredVersion.save(null)
+                            AllSettings.lastUpgradeCheck.save(0L)
+                            checkUpdate()
                         }
                     )
                 }

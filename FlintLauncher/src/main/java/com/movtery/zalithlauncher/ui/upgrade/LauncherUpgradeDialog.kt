@@ -112,13 +112,18 @@ fun UpgradeDialog(
 
                     //版本号
                     val versionStr = stringResource(R.string.upgrade_version_change, data.version)
-                    //更新时间
+                    val datePattern = stringResource(R.string.date_format)
+                    val formattedDate = remember(data.createdAt, datePattern) {
+                        runCatching {
+                            formatDate(
+                                input = data.createdAt,
+                                pattern = datePattern
+                            )
+                        }.getOrElse { data.createdAt }
+                    }
                     val dateStr = stringResource(
                         R.string.upgrade_version_create_at,
-                        formatDate(
-                            input = data.createdAt,
-                            pattern = stringResource(R.string.date_format)
-                        )
+                        formattedDate
                     )
                     val markdownBody = "$versionStr  \n$dateStr  \n\n${body.markdown}"
 
@@ -182,7 +187,7 @@ fun UpgradeDialog(
                         Button(
                             onClick = onFilesClick
                         ) {
-                            Text(text = stringResource(R.string.upgrade_more))
+                            Text(text = stringResource(R.string.generic_download))
                         }
                     }
                 }

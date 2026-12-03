@@ -79,6 +79,7 @@ import com.movtery.zalithlauncher.ui.theme.festivals.FestivalEffects
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTapObserver
 import com.movtery.zalithlauncher.ui.theme.showThemed
 import com.movtery.zalithlauncher.ui.toAndroidString
+import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
 import com.movtery.zalithlauncher.ui.vulkan_checker.VCOperation
 import com.movtery.zalithlauncher.ui.vulkan_checker.VulkanChecker
 import com.movtery.zalithlauncher.utils.compareLangTag
@@ -210,6 +211,12 @@ class MainActivity : BaseAppCompatActivity() {
 
         //初始化通知管理（创建渠道）
         NotificationManager.initManager(this)
+
+        if (!isImporting && launcherUpgradeViewModel.operation == LauncherUpgradeOperation.None) {
+            lifecycleScope.launch {
+                launcherUpgradeViewModel.checkOnAppStart()
+            }
+        }
 
         //错误信息展示
         lifecycleScope.launch {
@@ -537,10 +544,52 @@ class MainActivity : BaseAppCompatActivity() {
     }
 
     /**
-     * 检查启动器更新（已断开上游 Zalith 更新后端）
+     * Check for Flint Launcher updates via the connected Flint Web update bridge.
      */
     private fun checkUpdate() {
-        Toast.makeText(this@MainActivity, getString(R.string.upgrade_is_latest), Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val success = launcherUpgradeViewModel.checkManually(
+                    onInProgress = {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.generic_in_progress),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onIsLatest = {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.upgrade_is_latest),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+                if (!success) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.upgrade_get_remote_failed),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } catch (_: TooFrequentOperationException) {
+                return@launch
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.upgrade_get_remote_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     /**

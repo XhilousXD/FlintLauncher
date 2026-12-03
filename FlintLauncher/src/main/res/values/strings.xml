@@ -1568,4 +1568,11 @@
     <string name="flint_version_download_subprompt">Tap here to install a version</string>
     <string name="flint_version_dropdown_download">+ Download Another Version</string>
     <string name="flint_version_dropdown_manage">📁 Manage All Versions &amp; Files</string>
+    <!-- Flint Web Update Bridge -->
+    <string name="settings_launcher_update_bridge_url_title">Update Bridge Server URL</string>
+    <string name="settings_launcher_update_bridge_url_summary">Connect to your Flint Web backend server (e.g. http://192.168.1.x:3456). Leave blank for automatic local/GitHub discovery</string>
+    <string name="settings_launcher_update_bridge_url_hint">Auto (leave blank for default bridge)</string>
+    <string name="settings_launcher_update_check_summary">Fetch the latest APK release from the connected Flint Web backend</string>
+    <string name="settings_launcher_update_reset_ignored_title">Reset Ignored Update &amp; Re-check</string>
+    <string name="settings_launcher_update_reset_ignored_summary">Clear any ignored version dismissal and check the server again</string>
 </resources>

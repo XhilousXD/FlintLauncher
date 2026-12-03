@@ -56,6 +56,33 @@ const val URL_GITHUB_RENDERER_PLUGINS = "https://github.com/ShirosakiMio/FCLRend
 const val URL_GITHUB_DRIVER_PLUGINS = "https://github.com/FCL-Team/FCLDriverPlugin/releases/tag/Turnip"
 const val URL_GITHUB_NATIVE_LIB_PLUGINS = "https://github.com/XhilousXD/FlintLauncher/releases"
 
+const val URL_UPDATE_LOCAL_ADB: String = "http://127.0.0.1:3456"
+const val URL_UPDATE_EMULATOR: String = "http://10.0.2.2:3456"
+const val URL_UPDATE_FALLBACK_MANIFEST: String =
+    "https://raw.githubusercontent.com/XhilousXD/FlintLauncher/main/releases/latest.json"
+
+fun normalizeUpdateFeedUrl(raw: String): String {
+    val trimmed = raw.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return ""
+    val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
+    return when {
+        withScheme.endsWith(".json", ignoreCase = true) -> withScheme
+        withScheme.endsWith("/api/v1/latest", ignoreCase = true) -> withScheme
+        withScheme.endsWith("/latest", ignoreCase = true) -> withScheme
+        else -> "$withScheme/api/v1/latest"
+    }
+}
+
+fun resolveUpdateFeedUrls(customServerUrl: String): List<String> {
+    val custom = normalizeUpdateFeedUrl(customServerUrl)
+    if (custom.isNotEmpty()) return listOf(custom)
+    return listOf(
+        "$URL_UPDATE_LOCAL_ADB/api/v1/latest",
+        "$URL_UPDATE_EMULATOR/api/v1/latest",
+        URL_UPDATE_FALLBACK_MANIFEST
+    )
+}
+
 
 private fun isCurseForgeHost(host: String): Boolean =
     host == HOST_CURSEFORGE_API ||

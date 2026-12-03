@@ -37,14 +37,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
+import com.movtery.zalithlauncher.path.resolveUpdateFeedUrls
+import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.SimpleListDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
 import com.movtery.zalithlauncher.ui.upgrade.UpgradeDialog
 import com.movtery.zalithlauncher.ui.upgrade.UpgradeFilesDialog
 import com.movtery.zalithlauncher.upgrade.RemoteData
+import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.utils.network.safeBodyAsJson
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.get
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.net.URI
+import java.util.concurrent.TimeUnit
 
 private const val TAG = "LauncherUpgradeVM"
 
@@ -59,36 +75,159 @@ sealed interface LauncherUpgradeOperation {
 }
 
 /**
- * 用于记录启动器更新 ViewModel
- * 已断开上游 Zalith 更新后端，仅保留本地安全空实现
+ * ViewModel managing Flint Launcher update checks against the connected Flint Web backend bridge.
  */
-class LauncherUpgradeViewModel: ViewModel() {
+class LauncherUpgradeViewModel : ViewModel() {
     var operation by mutableStateOf<LauncherUpgradeOperation>(LauncherUpgradeOperation.None)
 
+    private val checkMutex = Mutex()
+
+    private fun isWithinRateLimit(
+        time: Long,
+        lastCheckTime: Long
+    ): Boolean {
+        val currentTime = System.currentTimeMillis()
+        if (lastCheckTime > currentTime) return false
+        return currentTime - lastCheckTime < time
+    }
+
+    private fun updateLastCheckTime() {
+        AllSettings.lastUpgradeCheck.save(System.currentTimeMillis())
+    }
+
     /**
-     * 启动时检查更新（已断开上游后端，不发起任何网络请求）
+     * Checks for updates automatically when the app starts, respecting user-ignored versions.
      */
     fun checkOnAppStart(
         onIsLatest: suspend () -> Unit = {}
     ) {
-        Logger.info(TAG, "Remote update backend disconnected; skipping app start update check")
-        operation = LauncherUpgradeOperation.None
+        viewModelScope.launch {
+            if (
+                isWithinRateLimit(
+                    time = TimeUnit.HOURS.toMillis(1L),
+                    lastCheckTime = AllSettings.lastUpgradeCheck.getValue()
+                )
+            ) {
+                Logger.info(TAG, "App start update check: within rate limit, skipping")
+                return@launch
+            }
+
+            val data = fetchRemoteData()
+            if (data != null) {
+                checkForUpgrade(
+                    data = data,
+                    lastIgnored = AllSettings.lastIgnoredVersion.getValue(),
+                    ignoreDismissedVersions = true,
+                    onUpgrade = { upgrade ->
+                        operation = LauncherUpgradeOperation.Upgrade(upgrade)
+                    },
+                    onIsLatest = onIsLatest
+                )
+                updateLastCheckTime()
+            }
+        }
     }
 
     /**
-     * 手动检查更新（已断开上游后端，不发起任何网络请求）
+     * Checks for updates manually from Settings / About. Shows the update dialog even if previously ignored.
      */
     suspend fun checkManually(
         onInProgress: suspend () -> Unit = {},
         onIsLatest: suspend () -> Unit = {}
     ): Boolean {
-        Logger.info(TAG, "Remote update backend disconnected; manual update check skipped")
-        operation = LauncherUpgradeOperation.None
-        onIsLatest()
-        return true
+        return checkMutex.withLock {
+            if (
+                isWithinRateLimit(
+                    time = TimeUnit.SECONDS.toMillis(5L),
+                    lastCheckTime = AllSettings.lastUpgradeCheck.getValue()
+                )
+            ) throw TooFrequentOperationException()
+
+            onInProgress()
+
+            val data = fetchRemoteData()
+            if (data != null) {
+                checkForUpgrade(
+                    data = data,
+                    lastIgnored = AllSettings.lastIgnoredVersion.getValue(),
+                    ignoreDismissedVersions = false,
+                    onUpgrade = { upgrade ->
+                        operation = LauncherUpgradeOperation.Upgrade(upgrade)
+                    },
+                    onIsLatest = onIsLatest
+                )
+                updateLastCheckTime()
+            }
+            data != null
+        }
     }
 
-    private suspend fun fetchRemoteData(): RemoteData? = null
+    private fun resolveRelativeFileUris(feedUrl: String, data: RemoteData): RemoteData {
+        val baseOrigin = runCatching {
+            val u = URI(feedUrl)
+            if (u.scheme != null && u.authority != null) "${u.scheme}://${u.authority}" else null
+        }.getOrNull() ?: return data
+
+        return data.copy(
+            files = data.files.map { file ->
+                if (file.uri.startsWith("/")) {
+                    file.copy(uri = "$baseOrigin${file.uri}")
+                } else {
+                    file
+                }
+            }
+        )
+    }
+
+    private suspend fun fetchRemoteData(): RemoteData? {
+        return withContext(Dispatchers.IO) {
+            val candidates = resolveUpdateFeedUrls(AllSettings.updateServerUrl.getValue())
+            for (feedUrl in candidates) {
+                val parsed = runCatching {
+                    val data = GLOBAL_CLIENT.get(feedUrl) {
+                        timeout {
+                            connectTimeoutMillis = 2500L
+                            requestTimeoutMillis = 8000L
+                        }
+                    }.safeBodyAsJson<RemoteData>()
+                    resolveRelativeFileUris(feedUrl, data)
+                }.onFailure { e ->
+                    Logger.info(TAG, "Update endpoint unavailable ($feedUrl): ${e.message}")
+                }.getOrNull()
+
+                if (parsed != null) {
+                    Logger.info(TAG, "Fetched release metadata v${parsed.version} (${parsed.code}) from $feedUrl")
+                    return@withContext parsed
+                }
+            }
+            Logger.warning(TAG, "Failed to reach any configured Flint Web update bridge endpoints")
+            null
+        }
+    }
+
+    private suspend fun checkForUpgrade(
+        data: RemoteData,
+        lastIgnored: Int?,
+        ignoreDismissedVersions: Boolean,
+        onUpgrade: suspend (RemoteData) -> Unit,
+        onIsLatest: suspend () -> Unit = {}
+    ) {
+        val currentVersionCode = BuildConfig.VERSION_CODE
+        if (currentVersionCode < data.code) {
+            when {
+                ignoreDismissedVersions && lastIgnored == data.code -> {
+                    Logger.info(TAG, "Launcher update detected: $currentVersionCode -> ${data.code}, ignored by user")
+                }
+                else -> {
+                    Logger.info(TAG, "Launcher update detected: $currentVersionCode -> ${data.code}, presenting dialog")
+                    onUpgrade(data)
+                }
+            }
+        } else {
+            Logger.info(TAG, "Launcher is running the latest version: $currentVersionCode (remote: ${data.code})")
+            onIsLatest()
+        }
+    }
 }
 
 @Composable

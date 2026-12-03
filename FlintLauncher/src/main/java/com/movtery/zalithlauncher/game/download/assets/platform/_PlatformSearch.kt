@@ -160,15 +160,20 @@ suspend fun searchAssets(
         for (query in queries) {
             try {
                 val r = when (searchPlatform) {
-                    Platform.CURSEFORGE -> mirroredPlatformSearcher(
-                        searchers = mirroredCurseForgeSource(),
-                        printLog = false
-                    ) { searcher ->
-                        searcher.searchAssets(
-                            query = query,
-                            searchFilter = searchFilterForQuery,
-                            platformClasses = platformClasses
-                        )
+                    Platform.CURSEFORGE -> {
+                        if (!IS_CURSEFORGE_ENABLED) {
+                            throw UnsupportedOperationException("CurseForge support is temporarily disabled. Please use Modrinth.")
+                        }
+                        mirroredPlatformSearcher(
+                            searchers = mirroredCurseForgeSource(),
+                            printLog = false
+                        ) { searcher ->
+                            searcher.searchAssets(
+                                query = query,
+                                searchFilter = searchFilterForQuery,
+                                platformClasses = platformClasses
+                            )
+                        }
                     }
                     Platform.MODRINTH -> mirroredPlatformSearcher(
                         searchers = mirroredModrinthSource(),
@@ -211,13 +216,18 @@ suspend fun getVersions(
     platform: Platform,
     pageCallback: (chunk: Int, page: Int) -> Unit = { _, _ -> },
 ) = when (platform) {
-    Platform.CURSEFORGE -> mirroredPlatformSearcher(
-        searchers = mirroredCurseForgeSource()
-    ) { searcher ->
-        searcher.getVersions(
-            projectID = projectID,
-            pageCallback = pageCallback
-        )
+    Platform.CURSEFORGE -> {
+        if (!IS_CURSEFORGE_ENABLED) {
+            throw UnsupportedOperationException("CurseForge support is temporarily disabled. Please use Modrinth.")
+        }
+        mirroredPlatformSearcher(
+            searchers = mirroredCurseForgeSource()
+        ) { searcher ->
+            searcher.getVersions(
+                projectID = projectID,
+                pageCallback = pageCallback
+            )
+        }
     }
     Platform.MODRINTH -> mirroredPlatformSearcher(
         searchers = mirroredModrinthSource()
@@ -258,10 +268,15 @@ suspend fun <E> getProject(
 ) {
     runCatching {
         when (platform) {
-            Platform.CURSEFORGE -> mirroredPlatformSearcher(
-                searchers = mirroredCurseForgeSource()
-            ) { searcher ->
-                searcher.getProject(projectID)
+            Platform.CURSEFORGE -> {
+                if (!IS_CURSEFORGE_ENABLED) {
+                    throw UnsupportedOperationException("CurseForge support is temporarily disabled. Please use Modrinth.")
+                }
+                mirroredPlatformSearcher(
+                    searchers = mirroredCurseForgeSource()
+                ) { searcher ->
+                    searcher.getProject(projectID)
+                }
             }
             Platform.MODRINTH -> mirroredPlatformSearcher(
                 searchers = mirroredModrinthSource()
@@ -295,11 +310,16 @@ suspend fun getProjectByVersion(
         ) { searcher ->
             searcher.getProject(projectId)
         }
-        Platform.CURSEFORGE -> mirroredPlatformSearcher(
-            searchers = mirroredCurseForgeSource(),
-            printLog = printLog
-        ) { searcher ->
-            searcher.getProject(projectId)
+        Platform.CURSEFORGE -> {
+            if (!IS_CURSEFORGE_ENABLED) {
+                throw UnsupportedOperationException("CurseForge support is temporarily disabled. Please use Modrinth.")
+            }
+            mirroredPlatformSearcher(
+                searchers = mirroredCurseForgeSource(),
+                printLog = printLog
+            ) { searcher ->
+                searcher.getProject(projectId)
+            }
         }
     }
 }
@@ -337,15 +357,21 @@ suspend fun getVersionByLocalFile(file: File, sha1: String): PlatformVersion? = 
             }.getOrNull()
         }
 
-        val curseForgeDeferred = async(Dispatchers.IO) {
-            runCatching {
-                mirroredPlatformSearcher(
-                    searchers = mirroredCurseForgeSource(),
-                    printLog = false
-                ) { searcher ->
-                    searcher.getVersionByLocalFile(file, sha1)
-                }
-            }.getOrNull()
+        val curseForgeDeferred = if (IS_CURSEFORGE_ENABLED) {
+            async(Dispatchers.IO) {
+                runCatching {
+                    mirroredPlatformSearcher(
+                        searchers = mirroredCurseForgeSource(),
+                        printLog = false
+                    ) { searcher ->
+                        searcher.getVersionByLocalFile(file, sha1)
+                    }
+                }.getOrNull()
+            }
+        } else null
+
+        if (curseForgeDeferred == null) {
+            return@coroutineScope modrinthDeferred.await()
         }
 
         val result = select {
@@ -399,9 +425,12 @@ suspend fun getModrinthVersBySha1(
  */
 suspend fun getCFFilesByFingerprints(
     fingerprints: List<Long>
-): Map<Long, CurseForgeFile> = mirroredPlatformSearcher(
-    searchers = mirroredCurseForgeSource(),
-    printLog = false
-) { searcher ->
-    searcher.getFilesByFingerprints(fingerprints = fingerprints)
+): Map<Long, CurseForgeFile> {
+    if (!IS_CURSEFORGE_ENABLED) return emptyMap()
+    return mirroredPlatformSearcher(
+        searchers = mirroredCurseForgeSource(),
+        printLog = false
+    ) { searcher ->
+        searcher.getFilesByFingerprints(fingerprints = fingerprints)
+    }
 }

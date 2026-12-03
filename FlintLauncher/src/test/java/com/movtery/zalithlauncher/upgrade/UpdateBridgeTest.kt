@@ -1,5 +1,9 @@
 package com.movtery.zalithlauncher.upgrade
 
+import com.movtery.zalithlauncher.game.download.assets.platform.IS_CURSEFORGE_ENABLED
+import com.movtery.zalithlauncher.game.download.assets.platform.Platform
+import com.movtery.zalithlauncher.game.download.assets.platform.enabledPlatforms
+import com.movtery.zalithlauncher.game.download.assets.platform.resolveActivePlatform
 import com.movtery.zalithlauncher.path.GLOBAL_JSON
 import com.movtery.zalithlauncher.path.URL_UPDATE_EMULATOR
 import com.movtery.zalithlauncher.path.URL_UPDATE_FALLBACK_MANIFEST
@@ -74,5 +78,13 @@ class UpdateBridgeTest {
         assertEquals(RemoteData.RemoteFile.Arch.ALL, remote.files[0].arch)
         assertEquals("FlintLauncher-Debug-2.8.0.apk", remote.files[0].fileName)
         assertEquals("3B78E270191BD5FF06F44B6916725507C003C8AC8AD4B2DE0D9D8A64848C59A3", remote.files[0].sha256)
+    }
+
+    @Test
+    fun `assets platform defaults to Modrinth with CurseForge disabled`() {
+        assertEquals(false, IS_CURSEFORGE_ENABLED)
+        assertEquals(listOf(Platform.MODRINTH), enabledPlatforms)
+        assertEquals(Platform.MODRINTH, Platform.CURSEFORGE.resolveActivePlatform())
+        assertEquals(Platform.MODRINTH, Platform.MODRINTH.resolveActivePlatform())
     }
 }

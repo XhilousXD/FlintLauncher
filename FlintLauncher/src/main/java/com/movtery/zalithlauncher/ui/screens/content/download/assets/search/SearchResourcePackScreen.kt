@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content.download.assets.search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.movtery.zalithlauncher.game.download.assets.platform.Platform
+import com.movtery.zalithlauncher.game.download.assets.platform.resolveActivePlatform
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.CurseForgeResourcePackCategory
 import com.movtery.zalithlauncher.game.download.assets.platform.modrinth.models.ModrinthFeatures
@@ -38,7 +39,7 @@ fun SearchResourcePackScreen(
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> }
 ) {
     val initialPlatform = remember {
-        AllSettings.searchResourcePackPlatform.getValue()
+        AllSettings.searchResourcePackPlatform.getValue().resolveActivePlatform()
     }
     SearchAssetsScreen(
         mainScreenKey = mainScreenKey,

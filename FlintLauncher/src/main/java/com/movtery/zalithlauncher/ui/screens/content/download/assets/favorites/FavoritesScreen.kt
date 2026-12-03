@@ -74,8 +74,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.download.assets.favorites.FavoriteEntry
 import com.movtery.zalithlauncher.game.download.assets.favorites.FavoriteProjectsRepository
+import com.movtery.zalithlauncher.game.download.assets.platform.IS_CURSEFORGE_ENABLED
 import com.movtery.zalithlauncher.game.download.assets.platform.Platform
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformClasses
+import com.movtery.zalithlauncher.game.download.assets.platform.enabledPlatforms
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformDisplayLabel
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.curseForgeModLoaderFilters
 import com.movtery.zalithlauncher.game.download.assets.platform.modrinth.models.modrinthModLoaderFilters
@@ -112,7 +114,11 @@ private enum class FavoriteSortBy {
  * 收藏过滤器可用的模组加载器，两平台按显示名合并
  */
 private val favoriteModLoaderFilters: List<PlatformDisplayLabel> =
-    (modrinthModLoaderFilters + curseForgeModLoaderFilters).distinctBy { it.getDisplayName() }
+    if (IS_CURSEFORGE_ENABLED) {
+        (modrinthModLoaderFilters + curseForgeModLoaderFilters).distinctBy { it.getDisplayName() }
+    } else {
+        modrinthModLoaderFilters
+    }
 
 private class FavoritesScreenViewModel : ViewModel() {
     /** 分类过滤器，null 表示全部 */
@@ -132,6 +138,7 @@ private class FavoritesScreenViewModel : ViewModel() {
 
         FavoriteProjectsRepository.projects.values
             .asSequence()
+            .filter { entry -> IS_CURSEFORGE_ENABLED || entry.platform != Platform.CURSEFORGE }
             .filter { entry -> category == null || entry.project.classes == category }
             .filter { entry ->
                 keyword.isEmpty() || entry.displayTitle().contains(keyword, ignoreCase = true)
@@ -392,7 +399,9 @@ private fun FavoritesContent(
                             selected = viewModel.category == null,
                             onClick = { viewModel.onCategoryChange(null) }
                         )
-                        PlatformClasses.entries.forEach { classes ->
+                        PlatformClasses.entries
+                            .filter { IS_CURSEFORGE_ENABLED || it != PlatformClasses.SAVES }
+                            .forEach { classes ->
                             FavoriteCategoryItem(
                                 text = stringResource(classes.categoryText()),
                                 selected = viewModel.category == classes,
@@ -467,7 +476,7 @@ private fun FavoritesFilter(
         item {
             FilterListLayout(
                 modifier = Modifier.fillMaxWidth(),
-                items = listOf<Platform?>(null) + Platform.entries,
+                items = listOf<Platform?>(null) + enabledPlatforms,
                 selectionMode = FilterSelectionMode.Single,
                 selectedItems = listOf(viewModel.platformFilter),
                 onSelectionChange = { new ->

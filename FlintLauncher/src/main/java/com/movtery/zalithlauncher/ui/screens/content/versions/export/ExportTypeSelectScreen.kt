@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.download.assets.platform.IS_CURSEFORGE_ENABLED
 import com.movtery.zalithlauncher.game.version.export.PackType
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedLazyColumn
@@ -140,14 +141,16 @@ fun ExportTypeSelectScreen(
                     )
 
                     //CurseForge
-                    TypeItem(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        title = stringResource(R.string.versions_export_type_curseforge),
-                        summary = stringResource(R.string.versions_export_type_summary_common),
-                        icon = painterResource(R.drawable.img_platform_curseforge),
-                        onClick = { onTypeSelect(PackType.CurseForge) }
-                    )
+                    if (IS_CURSEFORGE_ENABLED) {
+                        TypeItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            title = stringResource(R.string.versions_export_type_curseforge),
+                            summary = stringResource(R.string.versions_export_type_summary_common),
+                            icon = painterResource(R.drawable.img_platform_curseforge),
+                            onClick = { onTypeSelect(PackType.CurseForge) }
+                        )
+                    }
 
                     //MultiMC
                     TypeItem(

@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.game.download.assets.platform.Platform
+import com.movtery.zalithlauncher.game.download.assets.platform.resolveActivePlatform
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformDisplayLabel
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformFilterCode
@@ -84,7 +85,7 @@ private class SearchScreenViewModel(
     var searchResult by mutableStateOf<SearchAssetsState>(SearchAssetsState.Searching)
     val pages = mutableStateListOf<AssetsPage?>()
 
-    var searchPlatform by mutableStateOf(initialPlatform)
+    var searchPlatform by mutableStateOf(initialPlatform.resolveActivePlatform())
     var searchFilter by mutableStateOf(PlatformSearchFilter())
 
     private val _searchedMcMods = MutableStateFlow<List<AddonProjectInfo>>(emptyList())

@@ -23,6 +23,8 @@ import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+const val IS_CURSEFORGE_ENABLED = false
+
 /**
  * 可用的资源搜索平台
  */
@@ -33,4 +35,14 @@ enum class Platform(val displayName: String): Parcelable {
     CURSEFORGE("CurseForge"),
     @SerialName("MODRINTH")
     MODRINTH("Modrinth")
+}
+
+val enabledPlatforms: List<Platform> = if (IS_CURSEFORGE_ENABLED) {
+    Platform.entries
+} else {
+    listOf(Platform.MODRINTH)
+}
+
+fun Platform.resolveActivePlatform(): Platform {
+    return if (!IS_CURSEFORGE_ENABLED && this == Platform.CURSEFORGE) Platform.MODRINTH else this
 }

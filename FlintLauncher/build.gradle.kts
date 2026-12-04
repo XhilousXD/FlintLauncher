@@ -74,7 +74,7 @@ android {
         applicationId = launcherPackageName
         applicationIdSuffix = ".v2"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = launcherVersionCode
         versionName = launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName

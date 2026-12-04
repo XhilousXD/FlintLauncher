@@ -81,6 +81,7 @@ import com.movtery.zalithlauncher.ui.theme.festivals.FestivalEffects
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTapObserver
 import com.movtery.zalithlauncher.ui.theme.showThemed
 import com.movtery.zalithlauncher.ui.toAndroidString
+import com.movtery.zalithlauncher.upgrade.PlayStoreUpdateManager
 import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
 import com.movtery.zalithlauncher.ui.vulkan_checker.VCOperation
 import com.movtery.zalithlauncher.ui.vulkan_checker.VulkanChecker
@@ -197,8 +198,11 @@ class MainActivity : BaseAppCompatActivity() {
      */
     private var fmEventRegistrar: FileManagerEventRegistrar? = null
 
+    private lateinit var playStoreUpdateManager: PlayStoreUpdateManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        playStoreUpdateManager = PlayStoreUpdateManager(this)
         //处理外部导入
         val isImporting = handleImportIfNeeded(intent)
 
@@ -214,11 +218,15 @@ class MainActivity : BaseAppCompatActivity() {
         //初始化通知管理（创建渠道）
         NotificationManager.initManager(this)
 
-        if (!isImporting && launcherUpgradeViewModel.operation == LauncherUpgradeOperation.None) {
-            lifecycleScope.launch {
-                launcherUpgradeViewModel.checkOnAppStart()
+        playStoreUpdateManager.checkForUpdates(
+            onUnavailableOrUpToDate = {
+                if (!isImporting && launcherUpgradeViewModel.operation == LauncherUpgradeOperation.None) {
+                    lifecycleScope.launch {
+                        launcherUpgradeViewModel.checkOnAppStart()
+                    }
+                }
             }
-        }
+        )
         launcherUpgradeViewModel.observeNetworkAndRealtime(applicationContext)
 
         //错误信息展示
@@ -529,6 +537,9 @@ class MainActivity : BaseAppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (::playStoreUpdateManager.isInitialized) {
+            playStoreUpdateManager.unregister()
+        }
         launcherUpgradeViewModel.stopNetworkAndRealtime()
         fmEventRegistrar?.stop()
         fmEventRegistrar = null
@@ -604,9 +615,20 @@ class MainActivity : BaseAppCompatActivity() {
     }
 
     /**
-     * Check for Flint Launcher updates via the connected Flint Web update bridge.
+     * Check for Flint Launcher updates via Google Play In-App Updates first,
+     * falling back to the GitHub/web release feed when sideloaded.
      */
     private fun checkUpdate() {
+        if (::playStoreUpdateManager.isInitialized) {
+            playStoreUpdateManager.checkForUpdates(
+                onUnavailableOrUpToDate = { checkUpdateViaFeed() }
+            )
+        } else {
+            checkUpdateViaFeed()
+        }
+    }
+
+    private fun checkUpdateViaFeed() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val success = launcherUpgradeViewModel.checkManually(
@@ -825,6 +847,9 @@ class MainActivity : BaseAppCompatActivity() {
     override fun onResume() {
         super.onResume()
         ControlManager.checkDefaultAndRefresh(this@MainActivity)
+        if (::playStoreUpdateManager.isInitialized) {
+            playStoreUpdateManager.onResumeCheck()
+        }
         launcherUpgradeViewModel.checkOnResume(applicationContext)
     }
 

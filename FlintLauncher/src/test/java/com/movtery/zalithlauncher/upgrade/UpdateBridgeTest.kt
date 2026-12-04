@@ -7,7 +7,6 @@ import com.movtery.zalithlauncher.game.download.assets.platform.resolveActivePla
 import com.movtery.zalithlauncher.path.GLOBAL_JSON
 import com.movtery.zalithlauncher.path.URL_NETLIFY_LATEST_API
 import com.movtery.zalithlauncher.path.URL_NETLIFY_LATEST_MANIFEST
-import com.movtery.zalithlauncher.path.URL_SUPABASE_LATEST_RPC
 import com.movtery.zalithlauncher.path.URL_UPDATE_EMULATOR
 import com.movtery.zalithlauncher.path.URL_UPDATE_FALLBACK_MANIFEST
 import com.movtery.zalithlauncher.path.URL_UPDATE_LOCAL_ADB
@@ -33,7 +32,6 @@ class UpdateBridgeTest {
         val defaults = resolveUpdateFeedUrls("")
         assertEquals(
             listOf(
-                URL_SUPABASE_LATEST_RPC,
                 URL_UPDATE_FALLBACK_MANIFEST,
                 URL_NETLIFY_LATEST_API,
                 URL_NETLIFY_LATEST_MANIFEST,

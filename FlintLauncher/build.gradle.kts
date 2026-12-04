@@ -258,6 +258,7 @@ dependencies {
     implementation(libs.coil.network.ktor3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.material)
+    implementation(libs.play.app.update.ktx)
     implementation(libs.material.color.utilities)
     implementation(libs.materialKolor)
     implementation(libs.reorderable)

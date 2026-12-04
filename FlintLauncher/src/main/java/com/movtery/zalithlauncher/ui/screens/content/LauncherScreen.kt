@@ -192,26 +192,26 @@ private fun FlintCenterContent(
                     Column(modifier = Modifier.fillMaxWidth(0.72f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_warning_filled),
+                                painter = painterResource(R.drawable.ic_rocket_launch_filled),
                                 contentDescription = null,
-                                tint = Color(0xFFFBBF24),
+                                tint = Color(0xFFF97316),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Warning",
-                                color = Color(0xFFFBBF24),
+                                text = BuildKeys.LAUNCHER_NAME,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
+                                fontSize = 18.sp
                             )
                         }
 
                         Spacer(Modifier.height(8.dp))
 
                         Text(
-                            text = "You are using a test version of Flint Launcher! This version may be unstable and is primarily intended for feature testing and early access. It is not recommended for long-term use! If you encounter any issues during testing, please report them to us via GitHub and we will address them as soon as possible.",
+                            text = "Minecraft Java Edition for Android with bundled Java runtimes, inbuilt MobileGlues OpenGL 4.x renderer, and Modrinth mod & shader support.",
                             color = Color(0xFFE4E4E7),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
                     }
@@ -227,7 +227,7 @@ private fun FlintCenterContent(
                             },
                             shape = RoundedCornerShape(20.dp),
                             color = Color(0x66000000),
-                            border = BorderStroke(1.dp, Color(0xFFD97706))
+                            border = BorderStroke(1.dp, Color(0xFFF97316))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -241,7 +241,7 @@ private fun FlintCenterContent(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = "Report on GitHub",
+                                    text = "Flint on GitHub",
                                     color = Color.White,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium
@@ -267,15 +267,15 @@ private fun FlintCenterContent(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_info_filled),
                                     contentDescription = null,
-                                    tint = Color(0xFFD4D4D8),
+                                    tint = Color(0xFFF97316),
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "This warning cannot be dismissed",
+                                    text = "Inbuilt MobileGlues Ready",
                                     color = Color(0xFFD4D4D8),
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Normal
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }

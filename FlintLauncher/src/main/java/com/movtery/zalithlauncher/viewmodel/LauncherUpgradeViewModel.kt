@@ -56,11 +56,8 @@ import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
-import com.movtery.zalithlauncher.path.SUPABASE_PUBLISHABLE_KEY
 import com.movtery.zalithlauncher.path.URL_NETLIFY_BASE
-import com.movtery.zalithlauncher.path.URL_SUPABASE_PROJECT
 import com.movtery.zalithlauncher.path.URL_USER_AGENT
-import com.movtery.zalithlauncher.path.isSupabaseHost
 import com.movtery.zalithlauncher.path.resolveUpdateFeedUrls
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.components.MarqueeText
@@ -138,10 +135,6 @@ class LauncherUpgradeViewModel : ViewModel() {
 
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var realtimeSocket: WebSocket? = null
-    private var realtimeHeartbeatJob: Job? = null
-    private var realtimeReconnectJob: Job? = null
-    private val phoenixRef = AtomicInteger(1)
     @Volatile
     private var appOnline: Boolean = false
     @Volatile
@@ -169,8 +162,8 @@ class LauncherUpgradeViewModel : ViewModel() {
     }
 
     /**
-     * Watches Wi-Fi and Mobile Data transitions and keeps a lightweight Supabase Realtime listener active
-     * so new APK releases trigger immediate in-app upgrade prompts as soon as they are published.
+     * Watches Wi-Fi and Mobile Data transitions so new releases trigger in-app upgrade checks
+     * cleanly whenever connectivity returns or the app resumes.
      */
     fun observeNetworkAndRealtime(context: Context) {
         if (networkCallback != null) return
@@ -181,16 +174,12 @@ class LauncherUpgradeViewModel : ViewModel() {
 
         appOnline = isNetworkConnected(appContext)
         wasPreviouslyOnline = appOnline
-        if (appOnline) {
-            connectRealtimeListener()
-        }
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 val prev = wasPreviouslyOnline
                 appOnline = true
                 wasPreviouslyOnline = true
-                connectRealtimeListener()
                 if (prev == false) {
                     checkSilently(minCooldownMs = 5_000L, respectIgnored = true)
                 }
@@ -201,11 +190,8 @@ class LauncherUpgradeViewModel : ViewModel() {
                 val prev = wasPreviouslyOnline
                 appOnline = hasInternet
                 wasPreviouslyOnline = hasInternet
-                if (hasInternet) {
-                    connectRealtimeListener()
-                    if (prev == false) {
-                        checkSilently(minCooldownMs = 5_000L, respectIgnored = true)
-                    }
+                if (hasInternet && prev == false) {
+                    checkSilently(minCooldownMs = 5_000L, respectIgnored = true)
                 }
             }
 
@@ -213,9 +199,6 @@ class LauncherUpgradeViewModel : ViewModel() {
                 val stillOnline = isNetworkConnected(appContext)
                 appOnline = stillOnline
                 wasPreviouslyOnline = stillOnline
-                if (!stillOnline) {
-                    disconnectRealtimeListener()
-                }
             }
         }
         networkCallback = callback
@@ -234,7 +217,6 @@ class LauncherUpgradeViewModel : ViewModel() {
         }
         networkCallback = null
         connectivityManager = null
-        disconnectRealtimeListener()
     }
 
     override fun onCleared() {
@@ -249,7 +231,6 @@ class LauncherUpgradeViewModel : ViewModel() {
         val online = isNetworkConnected(context)
         appOnline = online
         if (!online) return
-        connectRealtimeListener()
         if (operation == LauncherUpgradeOperation.None) {
             checkSilently(minCooldownMs = TimeUnit.SECONDS.toMillis(15L), respectIgnored = true)
         }
@@ -280,82 +261,6 @@ class LauncherUpgradeViewModel : ViewModel() {
                 }
             }
         }
-    }
-
-    private fun connectRealtimeListener() {
-        if (realtimeSocket != null) return
-        val wsUrl = URL_SUPABASE_PROJECT.replaceFirst("https://", "wss://") +
-            "/realtime/v1/websocket?apikey=$SUPABASE_PUBLISHABLE_KEY&vsn=1.0.0"
-
-        val request = Request.Builder()
-            .url(wsUrl)
-            .header("User-Agent", URL_USER_AGENT)
-            .build()
-
-        realtimeReconnectJob?.cancel()
-        realtimeSocket = DOWNLOAD_OKHTTP_CLIENT.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                Logger.info(TAG, "Supabase Realtime connected for instant release alerts")
-                val joinMsg = """
-                    {"topic":"realtime:public:flint_releases","event":"phx_join","payload":{"config":{"broadcast":{"self":false},"presence":{"key":""},"postgres_changes":[{"event":"*","schema":"public","table":"flint_releases"}]}},"ref":"${phoenixRef.getAndIncrement()}"}
-                """.trimIndent()
-                webSocket.send(joinMsg)
-
-                realtimeHeartbeatJob?.cancel()
-                realtimeHeartbeatJob = viewModelScope.launch(Dispatchers.IO) {
-                    while (isActive && realtimeSocket === webSocket) {
-                        delay(25_000L)
-                        val hb = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${phoenixRef.getAndIncrement()}"}"""
-                        webSocket.send(hb)
-                    }
-                }
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (text.contains("\"postgres_changes\"")) {
-                    Logger.info(TAG, "Realtime release update received from Supabase; refreshing immediately")
-                    checkSilently(minCooldownMs = 0L, respectIgnored = true)
-                }
-            }
-
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (realtimeSocket === webSocket) {
-                    realtimeSocket = null
-                }
-                realtimeHeartbeatJob?.cancel()
-                Logger.info(TAG, "Supabase Realtime disconnected: ${t.message}")
-                scheduleRealtimeReconnect()
-            }
-
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (realtimeSocket === webSocket) {
-                    realtimeSocket = null
-                }
-                realtimeHeartbeatJob?.cancel()
-                if (appOnline) {
-                    scheduleRealtimeReconnect()
-                }
-            }
-        })
-    }
-
-    private fun scheduleRealtimeReconnect() {
-        if (!appOnline || realtimeReconnectJob?.isActive == true) return
-        realtimeReconnectJob = viewModelScope.launch(Dispatchers.IO) {
-            delay(10_000L)
-            if (appOnline) {
-                connectRealtimeListener()
-            }
-        }
-    }
-
-    private fun disconnectRealtimeListener() {
-        realtimeReconnectJob?.cancel()
-        realtimeReconnectJob = null
-        realtimeHeartbeatJob?.cancel()
-        realtimeHeartbeatJob = null
-        realtimeSocket?.close(1000, "Client detached")
-        realtimeSocket = null
     }
 
     /**
@@ -582,7 +487,6 @@ class LauncherUpgradeViewModel : ViewModel() {
         val baseOrigin = runCatching {
             val u = URI(feedUrl)
             when {
-                isSupabaseHost(u.host ?: "") -> URL_NETLIFY_BASE
                 u.scheme != null && u.authority != null -> "${u.scheme}://${u.authority}"
                 else -> URL_NETLIFY_BASE
             }
@@ -610,9 +514,6 @@ class LauncherUpgradeViewModel : ViewModel() {
                     val data = GLOBAL_CLIENT.get(requestUrl) {
                         header(HttpHeaders.CacheControl, "no-cache")
                         header("Pragma", "no-cache")
-                        if (feedUrl.contains("supabase.co")) {
-                            header("apikey", SUPABASE_PUBLISHABLE_KEY)
-                        }
                         timeout {
                             connectTimeoutMillis = if (isLocal) 1500L else 6000L
                             requestTimeoutMillis = if (isLocal) 3500L else 12000L

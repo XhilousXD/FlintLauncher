@@ -51,9 +51,9 @@ android {
 
     signingConfigs {
         create("releaseBuild") {
-            storeFile = file("flint_launcher.jks")
+            storeFile = file("flint_play_release.jks")
             storePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt")
-            keyAlias = "movtery_zalith"
+            keyAlias = "flint_play_upload"
             keyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
             enableV1Signing = true
             enableV2Signing = true

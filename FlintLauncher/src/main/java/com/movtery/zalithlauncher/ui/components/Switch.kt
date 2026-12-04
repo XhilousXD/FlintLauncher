@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -28,13 +26,27 @@ import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.theme.flintPalette
+
+@Composable
+fun flintSwitchColors(): SwitchColors {
+    val palette = flintPalette()
+    return SwitchDefaults.colors(
+        checkedThumbColor = Color.White,
+        checkedTrackColor = palette.accent,
+        checkedBorderColor = Color.Transparent,
+        checkedIconColor = palette.accent,
+        uncheckedThumbColor = palette.textSecondary,
+        uncheckedTrackColor = palette.cardMutedBg,
+        uncheckedBorderColor = palette.borderStrong,
+        uncheckedIconColor = palette.cardBg
+    )
+}
 
 @Composable
 fun DefaultSwitch(
@@ -42,7 +54,7 @@ fun DefaultSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = flintSwitchColors(),
     interactionSource: MutableInteractionSource? = null
 ) {
     Switch(
@@ -51,22 +63,14 @@ fun DefaultSwitch(
         modifier = modifier,
         enabled = enabled,
         thumbContent = {
-            val rotation by animateFloatAsState(
-                if (checked) 0.0f else -(180.0f)
+            Icon(
+                modifier = Modifier.size(14.dp),
+                painter = painterResource(
+                    if (checked) R.drawable.ic_check else R.drawable.ic_close
+                ),
+                contentDescription = null,
+                tint = colors.trackColor(enabled, checked)
             )
-            Crossfade(
-                modifier = Modifier.rotate(rotation),
-                targetState = checked
-            ) {
-                Icon(
-                    modifier = Modifier.size(16.dp),
-                    painter = painterResource(
-                        if (it) R.drawable.ic_check else R.drawable.ic_close
-                    ),
-                    contentDescription = null,
-                    tint = colors.trackColor(enabled, checked)
-                )
-            }
         },
         colors = colors,
         interactionSource = interactionSource

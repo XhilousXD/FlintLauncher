@@ -26,6 +26,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -35,20 +37,34 @@ import com.movtery.zalithlauncher.setting.AllSettings
  */
 fun getAnimateSpeed(): Int = calculateAnimationTime(
     AllSettings.launcherAnimateSpeed.state,
-    1500,
-    0.1f
+    480,
+    0.2f
 )
 
 /**
  * 获取根据动画倍速调整后的 delayMillis
  */
 fun getAdjustedDelayMillis(baseDelayMillis: Int): Int {
-    if (baseDelayMillis == 0) return 0
-    val adjustedAnimationTime = calculateAnimationTime(
+    if (baseDelayMillis <= 0) return 0
+    val cappedDelay = baseDelayMillis.coerceAtMost(220)
+    return calculateAnimationTime(
         AllSettings.launcherAnimateSpeed.state,
-        baseDelayMillis
+        cappedDelay
     )
-    return adjustedAnimationTime
+}
+
+/**
+ * GPU-only vertical slide transform avoiding layout/placement passes during screen animations.
+ */
+fun Modifier.flintSlideY(offsetState: State<Dp>): Modifier = graphicsLayer {
+    translationY = offsetState.value.toPx()
+}
+
+/**
+ * GPU-only horizontal slide transform avoiding layout/placement passes during screen animations.
+ */
+fun Modifier.flintSlideX(offsetState: State<Dp>): Modifier = graphicsLayer {
+    translationX = offsetState.value.toPx()
 }
 
 /**

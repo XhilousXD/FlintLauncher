@@ -122,9 +122,10 @@ fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>
     val type = AllSettings.launcherSwapAnimateType.state
     val speed = AllSettings.launcherAnimateSpeed.state
     return remember(type, speed) {
+        val duration = ((getAnimateSpeed() * 2) / 3).coerceIn(110, 220)
         val tween: FiniteAnimationSpec<Float> = when (type) {
             TransitionAnimationType.CLOSE -> snap()
-            else -> tween(durationMillis = (getAnimateSpeed() / 5) * 2)
+            else -> tween(durationMillis = duration)
         }
 
         {

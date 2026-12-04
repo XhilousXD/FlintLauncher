@@ -40,7 +40,7 @@ fun AnimatedRow(
     modifier: Modifier = Modifier,
     isVisible: Boolean,
     baseDelay: Int = 0,
-    delayIncrement: Int = 50,
+    delayIncrement: Int = 24,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(12.dp),
     content: @Composable AnimatedRowScope.(RowScope) -> Unit
 ) {

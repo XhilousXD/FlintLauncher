@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Paint.ANTI_ALIAS_FLAG
@@ -45,7 +44,7 @@ object ThemeRevealOrigin {
 }
 
 fun Context.activeMaskView(
-    animTime: Long = 680L,
+    animTime: Long = 440L,
     maskComplete: () -> Unit,
     maskAnimFinish: () -> Unit
 ) {
@@ -126,18 +125,21 @@ private class MaskView(
     private val originY: Float
 ) : View(context) {
     private var maskRadius = 0f
-    private val paint = Paint(ANTI_ALIAS_FLAG)
+    private val clearMode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    private val paint = Paint(ANTI_ALIAS_FLAG).apply {
+        xfermode = clearMode
+    }
 
-    @SuppressLint("DrawAllocation")
+    init {
+        setLayerType(LAYER_TYPE_HARDWARE, null)
+    }
+
     override fun onDraw(canvas: Canvas) = with(canvas) {
         if (bitmap.isRecycled) return@with
-        val layer = saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         drawBitmap(bitmap, 0f, 0f, null)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        paint.maskFilter = BlurMaskFilter(64f, BlurMaskFilter.Blur.NORMAL)
-        drawCircle(originX, originY, maskRadius, paint)
-        paint.xfermode = null
-        restoreToCount(layer)
+        if (maskRadius > 0f) {
+            drawCircle(originX, originY, maskRadius, paint)
+        }
     }
 
     fun animActive(animTime: Long, animFinish: () -> Unit) {

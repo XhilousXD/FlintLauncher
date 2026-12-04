@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.annotation.IntRange
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,13 +45,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
+import com.movtery.zalithlauncher.ui.theme.flintPalette
 import com.movtery.zalithlauncher.utils.math.addBigDecimal
 import com.movtery.zalithlauncher.utils.math.subtractBigDecimal
 import java.text.DecimalFormat
@@ -97,6 +102,13 @@ fun SimpleTextSlider(
         }
     }
 
+    val palette = flintPalette()
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = palette.accent,
+        activeTrackColor = palette.accent,
+        inactiveTrackColor = palette.chipBg
+    )
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
@@ -109,6 +121,7 @@ fun SimpleTextSlider(
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = valueRange,
                 steps = steps,
+                colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
         } else {
@@ -119,20 +132,30 @@ fun SimpleTextSlider(
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = valueRange,
                 steps = steps,
+                colors = sliderColors,
                 modifier = Modifier.weight(1f)
             )
         }
+        val pillShape = RoundedCornerShape(10.dp)
         Surface(
             modifier = Modifier
                 .alpha(alpha = if (enabled) 1f else DisabledAlpha)
                 .padding(start = 12.dp)
                 .align(Alignment.CenterVertically),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            shape = pillShape,
+            color = palette.accent,
+            contentColor = Color.White,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
         ) {
             Row(
-                modifier = Modifier.padding(PaddingValues(horizontal = 8.dp, vertical = 4.dp)),
+                modifier = Modifier
+                    .flint3dBevel(
+                        shape = pillShape,
+                        highlightColor = Color.White.copy(alpha = 0.28f),
+                        bevelColor = Color(0xFF9A3412),
+                        lipHeightDp = 2.0f
+                    )
+                    .padding(PaddingValues(horizontal = 10.dp, vertical = 5.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -145,10 +168,15 @@ fun SimpleTextSlider(
                 ) {
                     Text(
                         text = getTextString(value),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
                     )
                     suffix?.let { text ->
-                        Text(text = text)
+                        Text(
+                            text = text,
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
                 if (fineTuningControl) {

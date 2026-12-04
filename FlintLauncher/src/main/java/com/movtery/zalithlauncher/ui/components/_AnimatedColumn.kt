@@ -49,7 +49,7 @@ fun AnimatedColumn(
     modifier: Modifier = Modifier,
     isVisible: Boolean,
     baseDelay: Int = 0,
-    delayIncrement: Int = 50,
+    delayIncrement: Int = 24,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable AnimatedColumnScope.(ColumnScope) -> Unit
@@ -94,7 +94,7 @@ private class AnimatedColumnScopeImpl(
         targetValue: Int,
         content: @Composable ColumnScope.(yOffset: Dp) -> Unit
     ) {
-        val currentIndex = itemIndex++
+        val currentIndex = (itemIndex++).coerceAtMost(6)
         //优先使用显式设置的延迟，否则基于索引自动计算递增延迟
         val actualDelay = delay ?: (baseDelay + currentIndex * delayIncrement)
 
@@ -126,7 +126,7 @@ fun AnimatedLazyColumn(
     state: LazyListState = rememberLazyListState(),
     isVisible: Boolean,
     baseDelay: Int = 0,
-    delayIncrement: Int = 50,
+    delayIncrement: Int = 24,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: AnimatedLazyListScope.(LazyListScope) -> Unit
@@ -187,7 +187,7 @@ private class AnimatedLazyListScopeImpl(
         targetValue: Int,
         content: @Composable LazyItemScope.(yOffset: Dp) -> Unit
     ) {
-        val currentIndex = itemIndex++
+        val currentIndex = (itemIndex++).coerceAtMost(6)
         //优先使用显式设置的延迟，否则基于索引自动计算递增延迟
         val actualDelay = delay ?: (baseDelay + currentIndex * delayIncrement)
 
@@ -213,7 +213,7 @@ private class AnimatedLazyListScopeImpl(
             items = items,
             key = if (key != null) { _, item -> key(item) } else null
         ) { index, item ->
-            val actualDelay = delay + baseDelay + index * delayIncrement
+            val actualDelay = delay + baseDelay + index.coerceAtMost(6) * delayIncrement
             val yOffset by swapAnimateDpAsState(
                 targetValue = targetValue.dp,
                 swapIn = isVisible,

@@ -101,9 +101,9 @@ fun resolveUpdateFeedUrls(customServerUrl: String): List<String> {
     if (custom.isNotEmpty()) return listOf(custom)
     return listOf(
         URL_SUPABASE_LATEST_RPC,
+        URL_UPDATE_FALLBACK_MANIFEST,
         URL_NETLIFY_LATEST_API,
         URL_NETLIFY_LATEST_MANIFEST,
-        URL_UPDATE_FALLBACK_MANIFEST,
         "$URL_UPDATE_LOCAL_ADB/api/v1/latest",
         "$URL_UPDATE_EMULATOR/api/v1/latest"
     )

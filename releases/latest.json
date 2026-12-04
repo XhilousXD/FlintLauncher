@@ -3,21 +3,14 @@
   "version": "2.8.3",
   "packageId": "com.flint.launcher.v2.debug",
   "created_at": "2026-12-04T09:08:00.000Z",
-  "signature": "FlintLauncher-Debug-2.8.3-arm64-v8a.apk:16ECD5068CE16383BA023CA0A3048697034AF04F12AC076B61339B4AB073C906|FlintLauncher-Debug-2.8.3.apk:9D0F7F80B139042E726E88F99508AA7F1CC4B8916E0AE3B65D407E9505BEFD08",
+  "signature": "FlintLauncher-Debug-2.8.3.apk:9D0F7F80B139042E726E88F99508AA7F1CC4B8916E0AE3B65D407E9505BEFD08",
   "manualChangelog": true,
   "default_cloud_drive": null,
   "cloud_drives": [],
   "files": [
     {
-      "file_name": "FlintLauncher-Debug-2.8.3-arm64-v8a.apk",
-      "uri": "https://flintlauncher.netlify.app/downloads/FlintLauncher-Debug-2.8.3-arm64-v8a.apk",
-      "arch": "arm64",
-      "size": 219447066,
-      "sha256": "16ECD5068CE16383BA023CA0A3048697034AF04F12AC076B61339B4AB073C906"
-    },
-    {
       "file_name": "FlintLauncher-Debug-2.8.3.apk",
-      "uri": "https://flintlauncher.netlify.app/downloads/FlintLauncher-Debug-2.8.3.apk",
+      "uri": "https://github.com/XhilousXD/FlintLauncher/releases/download/FLINT2.8.4/FlintLauncher-Debug-2.8.3.apk",
       "arch": "all",
       "size": 412726485,
       "sha256": "9D0F7F80B139042E726E88F99508AA7F1CC4B8916E0AE3B65D407E9505BEFD08"
@@ -25,12 +18,12 @@
   ],
   "default_body": {
     "language": "en",
-    "markdown": "### What's New in Flint Launcher v2.8.3\n- **Interactive Setup Quick Start Guide:** Added a 4-step Quick Start Guide directly on the first-run setup screen explaining automatic runtime extraction, Accounts, downloading & playing Minecraft, and touch controls / FPS tips.\n- **Minimal 3D Settings Panel Redesign:** Replaced the old rail sidebar with a docked `FlintSettingsDock` (`CORE` / `SYSTEM` / `INFO` groups), tactile `flint3dBevel` raised cards with GPU press-sink physics, ember-orange active indicators, and sculpted `18dp` containers.\n- **Smooth, Lag-Free UI & Theme Animations:** Upgraded list reveal slides (`flintSlideX` / `flintSlideY`) to GPU `graphicsLayer`, tuned screen transition durations (`110–220ms`), and switched theme mask reveal to hardware compositing without per-frame software blur stalls."
+    "markdown": "### What's New in Flint Launcher v2.8.3\n- **Interactive Setup Quick Start Guide:** Added a 4-step Quick Start Guide directly on the first-run setup screen explaining automatic runtime extraction, Accounts, downloading & playing Minecraft, and touch controls / FPS tips.\n- **Minimal 3D Settings Panel Redesign:** Replaced the old rail sidebar with a docked `FlintSettingsDock` (`CORE` / `SYSTEM` / `INFO` groups), tactile `flint3dBevel` raised cards with GPU press-sink physics, ember-orange active indicators, and sculpted `18dp` containers.\n- **Direct GitHub Releases OTA Delivery:** Launcher APKs are fetched directly from GitHub Releases CDN (`XhilousXD/FlintLauncher`) with SHA-256 verification."
   },
   "bodies": [
     {
       "language": "en",
-      "markdown": "### What's New in Flint Launcher v2.8.3\n- **Interactive Setup Quick Start Guide:** Added a 4-step Quick Start Guide directly on the first-run setup screen explaining automatic runtime extraction, Accounts, downloading & playing Minecraft, and touch controls / FPS tips.\n- **Minimal 3D Settings Panel Redesign:** Replaced the old rail sidebar with a docked `FlintSettingsDock` (`CORE` / `SYSTEM` / `INFO` groups), tactile `flint3dBevel` raised cards with GPU press-sink physics, ember-orange active indicators, and sculpted `18dp` containers.\n- **Smooth, Lag-Free UI & Theme Animations:** Upgraded list reveal slides (`flintSlideX` / `flintSlideY`) to GPU `graphicsLayer`, tuned screen transition durations (`110–220ms`), and switched theme mask reveal to hardware compositing without per-frame software blur stalls."
+      "markdown": "### What's New in Flint Launcher v2.8.3\n- **Interactive Setup Quick Start Guide:** Added a 4-step Quick Start Guide directly on the first-run setup screen explaining automatic runtime extraction, Accounts, downloading & playing Minecraft, and touch controls / FPS tips.\n- **Minimal 3D Settings Panel Redesign:** Replaced the old rail sidebar with a docked `FlintSettingsDock` (`CORE` / `SYSTEM` / `INFO` groups), tactile `flint3dBevel` raised cards with GPU press-sink physics, ember-orange active indicators, and sculpted `18dp` containers.\n- **Direct GitHub Releases OTA Delivery:** Launcher APKs are fetched directly from GitHub Releases CDN (`XhilousXD/FlintLauncher`) with SHA-256 verification."
     }
   ]
 }

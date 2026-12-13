@@ -53,6 +53,13 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.plugin.driver.Driver
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.RendererV2Data
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.text.font.FontWeight
+import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
@@ -103,6 +110,65 @@ fun RendererSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) { scope ->
+            AnimatedItem(scope) { yOffset ->
+                val context = LocalContext.current
+                val profile = remember { RendererAdvisor.detectDeviceProfile(context) }
+                var autoSummary by remember {
+                    mutableStateOf(
+                        RendererAdvisor.selectDefaultsForDevice(
+                            profile = profile,
+                            availableRenderers = Renderers.getRenderers(),
+                            availableDrivers = DriverPluginManager.getDriverList()
+                        ).summaryReason
+                    )
+                }
+
+                SettingsCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    position = CardPosition.Single
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Device Hardware Auto-Setup",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = autoSummary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    val applied = RendererAdvisor.applyAutoSetupOnInstall(context, force = true)
+                                    if (applied != null) {
+                                        autoSummary = applied.summaryReason
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors()
+                            ) {
+                                Text("Auto-Detect")
+                            }
+                        }
+                    }
+                }
+            }
+
             AnimatedItem(scope) { yOffset ->
                 SettingsCardColumn(
                     modifier = Modifier

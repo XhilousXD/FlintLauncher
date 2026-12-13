@@ -30,9 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,8 +44,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +56,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
+import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -549,6 +556,93 @@ private fun FlintRightLaunchDock(
                                 tint = palette.textMuted,
                                 modifier = Modifier.size(16.dp)
                             )
+                        }
+                    }
+                }
+
+                // Version-Aware Renderer Suggestion Pill
+                if (currentVersion != null) {
+                    val context = LocalContext.current
+                    var rendererRev by remember(currentVersion) { mutableIntStateOf(0) }
+                    val recommendation = remember(currentVersion, rendererRev) {
+                        RendererAdvisor.recommendForInstalledVersion(context, currentVersion)
+                    }
+                    val effectiveRendererId = remember(currentVersion, rendererRev) {
+                        currentVersion.getRenderer()
+                    }
+                    if (recommendation != null) {
+                        val matchesRec = effectiveRendererId == recommendation.renderer.getUniqueIdentifier()
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (!matchesRec) palette.orangeTintBg else palette.cardSubtleBg,
+                            border = BorderStroke(
+                                1.dp,
+                                if (!matchesRec) palette.accent.copy(alpha = 0.45f) else palette.border
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = if (matchesRec) {
+                                            "Optimal: ${recommendation.renderer.getRendererName()}"
+                                        } else {
+                                            "Suggest: ${recommendation.renderer.getRendererName()}"
+                                        },
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (matchesRec) palette.textSecondary else palette.accent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = recommendation.category.label,
+                                        fontSize = 8.5.sp,
+                                        color = palette.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (!matchesRec) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = palette.accent,
+                                        modifier = Modifier.clickable {
+                                            runCatching {
+                                                val cfg = currentVersion.getVersionConfig()
+                                                cfg.renderer = recommendation.renderer.getUniqueIdentifier()
+                                                recommendation.suggestedGraphicsApi?.let { api ->
+                                                    cfg.graphicsApi = api
+                                                }
+                                                cfg.saveWithThrowable()
+                                                rendererRev++
+                                                Toast.makeText(
+                                                    context,
+                                                    "Applied ${recommendation.renderer.getRendererName()} for ${currentVersion.getVersionName()}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            text = "Apply",
+                                            color = Color.White,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -59,6 +59,11 @@ object AllSettings : SettingsRegistry() {
     val vulkanDriver = stringSetting("vulkanDriver", "default turnip")
 
     /**
+     * Whether phone hardware auto-configuration has run on this install
+     */
+    val hardwareAutoConfigured = boolSetting("hardwareAutoConfigured", false)
+
+    /**
      * 图形 API（Minecraft 26.2+）
      */
     val graphicsApi = enumSetting("graphicsApi", GraphicsApi.DEFAULT_OPENGL)

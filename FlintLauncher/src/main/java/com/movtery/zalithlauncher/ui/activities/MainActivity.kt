@@ -52,6 +52,7 @@ import com.movtery.zalithlauncher.filemanager.events.FileManagerEventRegistrar
 import com.movtery.zalithlauncher.game.control.ControlManager
 import com.movtery.zalithlauncher.game.path.getVersionsHome
 import com.movtery.zalithlauncher.game.plugin.PluginLoader
+import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
@@ -210,6 +211,7 @@ class MainActivity : BaseAppCompatActivity() {
         Renderers.init()
         //加载插件
         PluginLoader.loadAllPlugins(this, false)
+        RendererAdvisor.applyAutoSetupOnInstall(this)
         refreshData()
 
         //注册文件管理器事件监听

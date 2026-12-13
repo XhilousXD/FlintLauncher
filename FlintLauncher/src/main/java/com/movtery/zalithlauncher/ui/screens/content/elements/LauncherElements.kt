@@ -75,6 +75,7 @@ import com.movtery.zalithlauncher.game.account.microsoftLogin
 import com.movtery.zalithlauncher.game.plugin.ApkPlugin
 import com.movtery.zalithlauncher.game.plugin.natives.NativePluginManager
 import com.movtery.zalithlauncher.game.plugin.renderer.RendererPluginManager
+import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -250,11 +251,33 @@ fun LaunchGameOperation(
             val renderer = operation.renderer
             val version = operation.version
             val quickPlay = operation.quickPlay
+            val recommendation = remember(version, renderer) {
+                RendererAdvisor.recommendForInstalledVersion(activity, version)
+            }
+            val canSwitchToRec = recommendation != null &&
+                recommendation.renderer.getUniqueIdentifier() != renderer.getUniqueIdentifier()
+
             SimpleAlertDialog(
                 title = stringResource(R.string.generic_warning),
-                text = stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName()),
-                confirmText = stringResource(R.string.generic_anyway),
+                text = if (canSwitchToRec) {
+                    stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName()) +
+                        "\n\nSuggested: ${recommendation!!.renderer.getRendererName()}\n${recommendation.reason}"
+                } else {
+                    stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName())
+                },
+                confirmText = if (canSwitchToRec) {
+                    "Use ${recommendation!!.renderer.getRendererName()}"
+                } else {
+                    stringResource(R.string.generic_anyway)
+                },
                 onConfirm = {
+                    if (canSwitchToRec) {
+                        runCatching {
+                            val cfg = version.getVersionConfig()
+                            cfg.renderer = recommendation!!.renderer.getUniqueIdentifier()
+                            cfg.saveWithThrowable()
+                        }
+                    }
                     launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
                 },
                 onDismiss = {

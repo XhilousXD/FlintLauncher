@@ -21,10 +21,14 @@ package com.movtery.zalithlauncher.ui.screens.content.versions
 import android.os.Build
 import android.os.Vibrator
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +39,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +56,7 @@ import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.RendererV2Data
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.data.EnvSettingUnit
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.data.VersionEnvStorage
+import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.support.touch_controller.VibrationHandler
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
@@ -126,6 +133,7 @@ fun VersionConfigScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    version = version,
                     config = config,
                     submitError = submitError
                 )
@@ -160,6 +168,7 @@ fun VersionConfigScreen(
 
 @Composable
 private fun VersionConfigs(
+    version: Version,
     config: VersionConfig,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     modifier: Modifier = Modifier
@@ -202,9 +211,60 @@ private fun VersionConfigs(
             summary = stringResource(R.string.settings_game_skip_game_integrity_check_summary)
         )
 
+        val context = LocalContext.current
         val renderers = Renderers.getRenderers()
         val renderersIdList = getIDList(renderers) { IDItem(it.getUniqueIdentifier(), it.getRendererName()) }
         var currentRendererId by remember { mutableStateOf(config.renderer) }
+        val recommendation = remember(version, currentRendererId) {
+            RendererAdvisor.recommendForInstalledVersion(context, version)
+        }
+        val effectiveRendererId = currentRendererId.ifBlank { AllSettings.renderer.getValue() }
+        if (recommendation != null) {
+            val isRecommendedApplied = effectiveRendererId == recommendation.renderer.getUniqueIdentifier()
+            SettingsCard(
+                modifier = Modifier.fillMaxWidth(),
+                position = CardPosition.Middle
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "${recommendation.headline} (${recommendation.category.label})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = recommendation.reason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!isRecommendedApplied) {
+                        Button(
+                            onClick = {
+                                val targetId = recommendation.renderer.getUniqueIdentifier()
+                                config.renderer = targetId
+                                recommendation.suggestedGraphicsApi?.let { api ->
+                                    config.graphicsApi = api
+                                }
+                                currentRendererId = targetId
+                                config.saveOrShowError(submitError)
+                            }
+                        ) {
+                            Text("Apply")
+                        }
+                    }
+                }
+            }
+        }
         val v2Plugin = remember(currentRendererId) {
             if (currentRendererId.isNotEmpty()) {
                 renderers.filterIsInstance<RendererV2Data>()

@@ -37,6 +37,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,11 +77,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.foundation.layout.WindowInsets
@@ -210,74 +208,52 @@ fun MainScreen(
     } else Color.Transparent
 
     Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (!isBackgroundValid) {
-                    Modifier.drawWithCache {
-                        val gradient = Brush.linearGradient(
-                            colors = if (palette.isDark) {
-                                listOf(Color(0xFF120E1E), Color(0xFF19132B), Color(0xFF141022))
-                            } else {
-                                listOf(Color(0xFFF6F3FF), Color(0xFFEDE8FF), Color(0xFFF8F6FF))
-                            }
-                        )
-                        val voxelColor1 = if (palette.isDark) Color(0x188B5CF6) else Color(0x1AC4B5FD)
-                        val voxelColor2 = if (palette.isDark) Color(0x12A78BFA) else Color(0x14DDD6FE)
-                        onDrawBehind {
-                            drawRect(brush = gradient)
-                            drawRoundRect(
-                                color = voxelColor1,
-                                topLeft = Offset(size.width * 0.36f, size.height * 0.04f),
-                                size = Size(18.dp.toPx(), 18.dp.toPx()),
-                                cornerRadius = CornerRadius(4.dp.toPx())
-                            )
-                            drawRoundRect(
-                                color = voxelColor2,
-                                topLeft = Offset(size.width * 0.44f, size.height * 0.11f),
-                                size = Size(12.dp.toPx(), 12.dp.toPx()),
-                                cornerRadius = CornerRadius(3.dp.toPx())
-                            )
-                            drawRoundRect(
-                                color = voxelColor1,
-                                topLeft = Offset(size.width * 0.87f, size.height * 0.86f),
-                                size = Size(16.dp.toPx(), 16.dp.toPx()),
-                                cornerRadius = CornerRadius(4.dp.toPx())
-                            )
-                        }
-                    }
-                } else {
-                    Modifier
-                }
-            ),
+        modifier = Modifier.fillMaxSize(),
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
-        val layoutDirection = LocalLayoutDirection.current
-        val cutoutStart = cutoutInsets.calculateStartPadding(layoutDirection)
-        val cutoutEnd = cutoutInsets.calculateEndPadding(layoutDirection)
-        val cutoutTop = cutoutInsets.calculateTopPadding()
-        val cutoutBottom = cutoutInsets.calculateBottomPadding()
-
-        val extraPadding = AllSettings.launcherCutoutPadding.state.dp
-        // Dynamic Island & Display Cutout Safe Padding:
-        // Automatically prevents UI from being cut by dynamic island, notch, or camera punch-hole
-        val safeStart = maxOf(cutoutStart + 12.dp, 26.dp) + extraPadding
-        val safeEnd = maxOf(cutoutEnd + 12.dp, 26.dp) + extraPadding
-        val safeTop = maxOf(cutoutTop + 6.dp, 10.dp) + (extraPadding / 2)
-        val safeBottom = maxOf(cutoutBottom + 6.dp, 10.dp)
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = safeStart,
-                    end = safeEnd,
-                    top = safeTop,
-                    bottom = safeBottom
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (!isBackgroundValid) {
+                Image(
+                    painter = painterResource(R.drawable.flint_lavender_bg),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
-        ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            if (palette.isDark) Color(0xBD120E1E) else Color(0x33F6F3FF)
+                        )
+                )
+            }
+
+            val cutoutInsets = WindowInsets.displayCutout.asPaddingValues()
+            val layoutDirection = LocalLayoutDirection.current
+            val cutoutStart = cutoutInsets.calculateStartPadding(layoutDirection)
+            val cutoutEnd = cutoutInsets.calculateEndPadding(layoutDirection)
+            val cutoutTop = cutoutInsets.calculateTopPadding()
+            val cutoutBottom = cutoutInsets.calculateBottomPadding()
+
+            val extraPadding = AllSettings.launcherCutoutPadding.state.dp
+            // Dynamic Island & Display Cutout Safe Padding:
+            // Automatically prevents UI from being cut by dynamic island, notch, or camera punch-hole
+            val safeStart = maxOf(cutoutStart + 12.dp, 26.dp) + extraPadding
+            val safeEnd = maxOf(cutoutEnd + 12.dp, 26.dp) + extraPadding
+            val safeTop = maxOf(cutoutTop + 6.dp, 10.dp) + (extraPadding / 2)
+            val safeBottom = maxOf(cutoutBottom + 6.dp, 10.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = safeStart,
+                        end = safeEnd,
+                        top = safeTop,
+                        bottom = safeBottom
+                    )
+            ) {
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -400,6 +376,7 @@ fun MainScreen(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -36,7 +36,7 @@
         android:supportsRtl="true"
         android:isGame="true"
         android:allowBackup="true"
-        android:hasFragileUserData="true"
+        android:hasFragileUserData="false"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="true"
         android:preserveLegacyExternalStorage="true"

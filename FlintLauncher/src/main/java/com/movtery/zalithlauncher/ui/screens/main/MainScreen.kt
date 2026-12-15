@@ -122,6 +122,7 @@ import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.DownloadScreen
+import com.movtery.zalithlauncher.ui.screens.content.download.GameInstallGlobalOverlay
 import com.movtery.zalithlauncher.ui.screens.content.FileSelectorScreen
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.BorderStroke
@@ -393,6 +394,13 @@ fun MainScreen(
                 }
             }
         }
+
+            GameInstallGlobalOverlay(
+                eventViewModel = eventViewModel,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 10.dp)
+            )
         }
         }
         }

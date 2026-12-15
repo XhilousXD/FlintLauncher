@@ -19,29 +19,43 @@
 package com.movtery.zalithlauncher.ui.screens.content.download
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import com.movtery.zalithlauncher.ui.theme.flintPalette
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.google.gson.JsonSyntaxException
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.download.game.GameDownloadInfo
@@ -82,7 +96,7 @@ import java.nio.channels.UnresolvedAddressException
 import java.util.concurrent.TimeoutException
 
 /** 游戏安装状态操作 */
-private sealed interface GameInstallOperation {
+sealed interface GameInstallOperation {
     data object None : GameInstallOperation
     /** 开始安装 */
     data object Install : GameInstallOperation
@@ -96,22 +110,16 @@ private sealed interface GameInstallOperation {
     data object Success : GameInstallOperation
 }
 
-private class GameDownloadViewModel(): ViewModel() {
-    /**
-     * 用于刷新游戏下载页面版本名称的检查
-     */
+object GameInstallSession {
+    private val installScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     var versionNameErrorCheck by mutableStateOf(false)
     var installOperation by mutableStateOf<GameInstallOperation>(GameInstallOperation.None)
-
-    /**
-     * 游戏安装器
-     */
     var installer by mutableStateOf<GameInstaller?>(null)
+    var isMinimized by mutableStateOf(false)
+    var installingVersionName by mutableStateOf("")
 
-    /**
-     * 刷新游戏下载页面内的版本名称检查
-     */
-    private fun refreshVersionNameCheck() {
+    fun refreshVersionNameCheck() {
         versionNameErrorCheck = !versionNameErrorCheck
     }
 
@@ -121,11 +129,14 @@ private class GameDownloadViewModel(): ViewModel() {
         onStart: () -> Unit = {},
         onStop: () -> Unit = {},
     ) {
+        isMinimized = false
+        installingVersionName = info.customVersionName
         installOperation = GameInstallOperation.Install
-        installer = GameInstaller(context, info, viewModelScope).also {
+        installer = GameInstaller(context, info, installScope).also {
             it.installGame(
                 onInstalled = { version ->
                     installer = null
+                    isMinimized = false
                     VersionsManager.refresh("[DownloadGame] GameInstaller.onInstalled", version)
                     installOperation = GameInstallOperation.Success
                     refreshVersionNameCheck()
@@ -133,15 +144,15 @@ private class GameDownloadViewModel(): ViewModel() {
                 },
                 onError = { th ->
                     installer = null
+                    isMinimized = false
                     installOperation = GameInstallOperation.Error(th)
                     refreshVersionNameCheck()
                     onStop()
                 },
                 onGameAlreadyInstalled = {
-                    //很有可能发生在刚安装完成，再次点击安装按钮时
-                    //重置状态，避免无法发起新的安装的问题
+                    installer = null
+                    isMinimized = false
                     installOperation = GameInstallOperation.None
-                    //保险起见，再次刷新版本名称错误检查
                     refreshVersionNameCheck()
                     onStop()
                 }
@@ -153,23 +164,78 @@ private class GameDownloadViewModel(): ViewModel() {
     fun cancel() {
         installer?.cancelInstall()
         installer = null
+        isMinimized = false
         installOperation = GameInstallOperation.None
         refreshVersionNameCheck()
-    }
-
-    override fun onCleared() {
-        cancel()
     }
 }
 
 @Composable
-private fun rememberGameDownloadViewModel(
-    key: NestedNavKey.DownloadGame
-): GameDownloadViewModel {
-    return viewModel(
-        key = key.toString()
-    ) {
-        GameDownloadViewModel()
+fun GameInstallGlobalOverlay(
+    eventViewModel: EventViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val operation = GameInstallSession.installOperation
+    val installer = GameInstallSession.installer
+    val isMinimized = GameInstallSession.isMinimized
+
+    GameInstallOperation(
+        gameInstallOperation = operation,
+        updateOperation = { GameInstallSession.installOperation = it },
+        installer = installer,
+        isMinimized = isMinimized,
+        onMinimize = { GameInstallSession.isMinimized = true },
+        onInstall = { info ->
+            GameInstallSession.install(
+                context = context,
+                info = info,
+                onStart = { eventViewModel.sendKeepScreen(true) },
+                onStop = { eventViewModel.sendKeepScreen(false) }
+            )
+        },
+        onCancel = {
+            GameInstallSession.cancel()
+            eventViewModel.sendKeepScreen(false)
+        }
+    )
+
+    if (operation is GameInstallOperation.Install && isMinimized && installer != null) {
+        val palette = flintPalette()
+        Surface(
+            modifier = modifier.clickable {
+                GameInstallSession.isMinimized = false
+            },
+            shape = RoundedCornerShape(24.dp),
+            color = palette.cardBg,
+            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.55f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = palette.accent
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Installing ${GameInstallSession.installingVersionName.ifBlank { "instance" }}...",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "Open",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.accent
+                )
+            }
+        }
     }
 }
 
@@ -182,36 +248,12 @@ fun DownloadGameScreen(
     onCurrentKeyChange: (TitledNavKey?) -> Unit,
     eventViewModel: EventViewModel
 ) {
-    val viewModel: GameDownloadViewModel = rememberGameDownloadViewModel(key)
-
     val context = LocalContext.current
     val backStack = key.backStack
     val stackTopKey = backStack.lastOrNull()
     LaunchedEffect(stackTopKey) {
         onCurrentKeyChange(stackTopKey)
     }
-
-    GameInstallOperation(
-        gameInstallOperation = viewModel.installOperation,
-        updateOperation = { viewModel.installOperation = it },
-        installer = viewModel.installer,
-        onInstall = { info ->
-            viewModel.install(
-                context = context,
-                info = info,
-                onStart = {
-                    eventViewModel.sendKeepScreen(true)
-                },
-                onStop = {
-                    eventViewModel.sendKeepScreen(false)
-                }
-            )
-        },
-        onCancel = {
-            viewModel.cancel()
-            eventViewModel.sendKeepScreen(false)
-        }
-    )
 
     if (backStack.isNotEmpty()) {
         NestedNavDisplay(
@@ -248,21 +290,21 @@ fun DownloadGameScreen(
                         downloadScreenKey = downloadScreenKey,
                         downloadGameScreenKey = downloadGameScreenKey,
                         key = key,
-                        refreshErrorCheck = viewModel.versionNameErrorCheck
+                        refreshErrorCheck = GameInstallSession.versionNameErrorCheck
                     ) { info ->
-                        if (viewModel.installOperation !is GameInstallOperation.None) {
+                        if (GameInstallSession.installOperation !is GameInstallOperation.None) {
                             //不是待安装状态，拒绝此次安装
                             return@DownloadGameWithAddonScreen
                         }
                         if (!NotificationManager.checkNotificationEnabled(context)) {
                             //警告通知权限
-                            viewModel.installOperation = GameInstallOperation.WarningForNotification(info)
+                            GameInstallSession.installOperation = GameInstallOperation.WarningForNotification(info)
                         } else {
                             if (isUsingMobileData(context)) {
                                 //警告正在使用流量
-                                viewModel.installOperation = GameInstallOperation.WarningForMobileData(info)
+                                GameInstallSession.installOperation = GameInstallOperation.WarningForMobileData(info)
                             } else {
-                                viewModel.install(
+                                GameInstallSession.install(
                                     context = context,
                                     info = info,
                                     onStart = {
@@ -288,6 +330,8 @@ private fun GameInstallOperation(
     gameInstallOperation: GameInstallOperation,
     updateOperation: (GameInstallOperation) -> Unit = {},
     installer: GameInstaller?,
+    isMinimized: Boolean = false,
+    onMinimize: () -> Unit = {},
     onInstall: (GameDownloadInfo) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -324,7 +368,7 @@ private fun GameInstallOperation(
             )
         }
         is GameInstallOperation.Install -> {
-            if (installer != null) {
+            if (installer != null && !isMinimized) {
                 val installGame = installer.tasksFlow.collectAsStateWithLifecycle()
                 val installLog = installer.logOutput.collectAsStateWithLifecycle()
                 if (installGame.value.isNotEmpty()) {
@@ -336,6 +380,7 @@ private fun GameInstallOperation(
                             onCancel()
                             updateOperation(GameInstallOperation.None)
                         },
+                        onMinimize = onMinimize,
                         logOutput = installLog.value
                     )
                 }

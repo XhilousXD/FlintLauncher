@@ -52,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -357,6 +358,7 @@ fun TitleTaskFlowDialog(
     title: String,
     tasks: List<TitledTask>,
     onCancel: () -> Unit = {},
+    onMinimize: (() -> Unit)? = null,
     logOutput: TaskLogOutput? = null
 ) {
     Dialog(
@@ -416,11 +418,31 @@ fun TitleTaskFlowDialog(
                         }
                     }
 
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = onCancel
-                    ) {
-                        MarqueeText(text = stringResource(R.string.generic_cancel))
+                    if (onMinimize != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                onClick = onMinimize
+                            ) {
+                                MarqueeText(text = "Minimize")
+                            }
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = onCancel
+                            ) {
+                                MarqueeText(text = stringResource(R.string.generic_cancel))
+                            }
+                        }
+                    } else {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onCancel
+                        ) {
+                            MarqueeText(text = stringResource(R.string.generic_cancel))
+                        }
                     }
                 }
             }

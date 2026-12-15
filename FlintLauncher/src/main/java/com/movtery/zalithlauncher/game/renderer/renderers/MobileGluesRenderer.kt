@@ -35,6 +35,7 @@ object MobileGluesRenderer : RendererInterface {
                 runCatching { mkdirs() }
             }
         }
+        ensureDefaultConfig(mgDir)
         buildMap {
             put("LIBGL_ES", "3")
             put("POJAV_RENDERER", "opengles3")
@@ -50,4 +51,27 @@ object MobileGluesRenderer : RendererInterface {
     override fun getRendererLibrary(): String = "libmobileglues.so"
 
     override fun getRendererEGL(): String = "libmobileglues.so"
+
+    private fun ensureDefaultConfig(mgDir: File) {
+        val configFile = File(mgDir, "config.json")
+        if (configFile.exists()) return
+        runCatching {
+            mgDir.mkdirs()
+            configFile.writeText(
+                """
+                {
+                  "enableANGLE": 0,
+                  "enableNoError": 0,
+                  "enableExtGL43": 0,
+                  "enableExtComputeShader": 0,
+                  "maxGlslCacheSize": 32,
+                  "multidrawMode": 0,
+                  "angleDepthClearFixMode": 0,
+                  "fsr1Setting": 0,
+                  "customGLVersion": 0
+                }
+                """.trimIndent()
+            )
+        }
+    }
 }

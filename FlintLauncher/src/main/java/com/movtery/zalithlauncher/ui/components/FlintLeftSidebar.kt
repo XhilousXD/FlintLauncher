@@ -100,11 +100,11 @@ fun FlintLeftSidebar(
                     onClick = toInstancesScreen
                 )
 
-                // 3. Assets (download mods, shaders, resource packs, etc.)
+                // 3. Addons (download mods, shaders, resource packs, etc.)
                 SidebarNavItem(
                     selected = isAssetsSelected,
                     icon = painterResource(R.drawable.ic_extension_outlined),
-                    title = "Assets",
+                    title = "Addons",
                     onClick = toAssetsScreen
                 )
 

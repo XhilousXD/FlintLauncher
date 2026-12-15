@@ -1,6 +1,6 @@
 /*
  * Flint Launcher
- * Dashboard Home Screen with 3-Column Modern Layout
+ * Dashboard Home Screen with Hero Banner, Profile Launch Dock, and Quick Access Bar
  */
 
 package com.movtery.zalithlauncher.ui.screens.content
@@ -24,19 +24,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +49,6 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
-import com.movtery.zalithlauncher.game.renderer.RendererAdvisor
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -101,6 +93,12 @@ fun LauncherScreen(
                 screenKey = NormalNavKey.VersionsManager
             )
         }
+        val toInstalledDownloadsScreen: () -> Unit = {
+            backStackViewModel.mainScreen.removeAndNavigateTo(
+                removes = backStackViewModel.clearBeforeNavKeys,
+                screenKey = NormalNavKey.InstalledDownloads
+            )
+        }
         val toMultiplayerScreen: () -> Unit = {
             backStackViewModel.mainScreen.removeAndNavigateTo(
                 removes = backStackViewModel.clearBeforeNavKeys,
@@ -117,281 +115,368 @@ fun LauncherScreen(
             )
         }
 
-        Row(
+        Column(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 1. Center Content Area (Hero Warning Banner + 4 Feature Cards)
-            FlintCenterContent(
-                modifier = Modifier.weight(1f),
-                onOpenLink = onOpenLink,
-                toVersionManageScreen = toVersionManageScreen
-            )
+            // Top Section: Hero Banner (Left/Center) + Profile & Launch Dock (Right)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FlintHeroBanner(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    onPlayNow = { onLaunchGame(currentVersion) }
+                )
 
-            // 2. Right User Profile & Launch Card
-            FlintRightLaunchDock(
-                account = account,
-                currentVersion = currentVersion,
-                refreshWardrobe = refreshWardrobe,
-                onLaunchGame = onLaunchGame,
-                toAccountManageScreen = toAccountManageScreen,
-                toVersionManageScreen = toVersionManageScreen,
-                toVersionSettingsScreen = {
-                    currentVersion?.let(navigateToVersions)
-                }
+                FlintRightLaunchDock(
+                    account = account,
+                    currentVersion = currentVersion,
+                    refreshWardrobe = refreshWardrobe,
+                    onLaunchGame = onLaunchGame,
+                    toAccountManageScreen = toAccountManageScreen,
+                    toVersionManageScreen = toVersionManageScreen,
+                    toVersionSettingsScreen = {
+                        currentVersion?.let(navigateToVersions)
+                    }
+                )
+            }
+
+            // Bottom Section: Full-Width Quick Access Panel
+            QuickAccessSection(
+                toInstances = toVersionManageScreen,
+                toAddons = toDownloadScreen,
+                toDownloads = toInstalledDownloadsScreen,
+                toFriends = toMultiplayerScreen,
+                toSettings = toSettingsScreen
             )
         }
     }
 }
 
 @Composable
-private fun FlintCenterContent(
+private fun FlintHeroBanner(
     modifier: Modifier = Modifier,
-    onOpenLink: (String) -> Unit,
-    toVersionManageScreen: () -> Unit
+    onPlayNow: () -> Unit
 ) {
     val palette = flintPalette()
-    Column(
-        modifier = modifier.fillMaxHeight(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, palette.borderStrong)
     ) {
-        // Hero Banner Card
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(20.dp),
-            shadowElevation = 1.dp,
-            border = BorderStroke(1.dp, palette.borderStrong)
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // Background scenic wallpaper
-                Image(
-                    painter = painterResource(R.drawable.flint_hero_wallpaper),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(R.drawable.flint_hero_wallpaper),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
 
-                // Dark gradient overlay on the left for text legibility while keeping sunset vivid on right
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0xE6111318),
-                                    Color(0xBF111318),
-                                    Color(0x59111318),
-                                    Color(0x0D111318)
-                                )
+            // Subtle dark-violet gradient on the left for text contrast while keeping sunset vivid
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xEB150B2E),
+                                Color(0xBD1E103D),
+                                Color(0x521E103D),
+                                Color(0x0D1E103D)
                             )
                         )
-                )
+                    )
+            )
 
-                // Top-right banner dots
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Top Badge + Title + Subtitle
+                Column(modifier = Modifier.fillMaxWidth(0.72f)) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0x664C1D95),
+                        border = BorderStroke(1.dp, Color(0x4DA78BFA))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_rocket_launch_filled),
+                                contentDescription = null,
+                                tint = Color(0xFFDDD6FE),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Welcome to Flint",
+                                color = Color.White,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        text = BuildKeys.LAUNCHER_NAME,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 24.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(Modifier.height(6.dp))
+
+                    Text(
+                        text = "A fast, lightweight and modern Minecraft launcher for an enhanced experience.",
+                        color = Color(0xFFE4E4E7),
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Bottom Row: Play Now CTA + Pagination Dots
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 14.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
-                            .background(Color(0xFF7C3AED), shape = CircleShape)
-                    )
-                    repeat(3) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .background(Color.White.copy(alpha = 0.7f), shape = CircleShape)
-                        )
-                    }
-                }
-
-                // Content inside banner
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.72f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_rocket_launch_filled),
-                                contentDescription = null,
-                                tint = Color(0xFFFACC15),
-                                modifier = Modifier.size(20.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
+                                )
                             )
-                            Spacer(Modifier.width(8.dp))
+                            .clickable(onClick = onPlayNow)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_play_arrow_filled),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                text = BuildKeys.LAUNCHER_NAME,
+                                text = "Play Now",
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.ic_keyboard_arrow_right),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp)
                             )
                         }
-
-                        Spacer(Modifier.height(8.dp))
-
-                        Text(
-                            text = "Minecraft Java Edition for Android with bundled Java runtimes, inbuilt MobileGlues OpenGL 4.x renderer, and Modrinth mod & shader support.",
-                            color = Color(0xFFE4E4E7),
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp
-                        )
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
-                                    )
-                                )
-                                .clickable {
-                                    onOpenLink(BuildKeys.URL_HOME)
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_github),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Flint on GitHub",
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0x99111318)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_info_filled),
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.9f),
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "Inbuilt MobileGlues Ready",
-                                    color = Color(0xFFE4E4E7),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                                .width(18.dp)
+                                .height(6.dp)
+                                .background(Color(0xFF8B5CF6), shape = RoundedCornerShape(3.dp))
+                        )
+                        repeat(3) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .background(Color.White.copy(alpha = 0.7f), shape = CircleShape)
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
 
-        // Bottom Row: 4 Feature Cards
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+@Composable
+private fun QuickAccessSection(
+    toInstances: () -> Unit,
+    toAddons: () -> Unit,
+    toDownloads: () -> Unit,
+    toFriends: () -> Unit,
+    toSettings: () -> Unit
+) {
+    val palette = flintPalette()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = palette.cardBg,
+        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, palette.border)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FeatureCard(
-                modifier = Modifier.weight(1f),
-                icon = painterResource(R.drawable.ic_rocket_launch_filled),
-                iconBgColor = palette.orangeTintBg,
-                iconTint = palette.orangeTint,
-                title = "Easy to Use",
-                subtitle = "One-click launch & play"
-            )
-            FeatureCard(
-                modifier = Modifier.weight(1f),
-                icon = painterResource(R.drawable.ic_box),
-                iconBgColor = palette.emeraldTintBg,
-                iconTint = palette.emeraldTint,
-                title = "Instances",
-                subtitle = "Manage worlds & mods",
-                onClick = toVersionManageScreen
-            )
-            FeatureCard(
-                modifier = Modifier.weight(1f),
-                icon = painterResource(R.drawable.ic_center_focus_strong_filled),
-                iconBgColor = palette.purpleTintBg,
-                iconTint = palette.purpleTint,
-                title = "Lightweight",
-                subtitle = "Fast & privacy focused"
-            )
-            FeatureCard(
-                modifier = Modifier.weight(1f),
-                icon = painterResource(R.drawable.ic_favorite_filled),
-                iconBgColor = palette.pinkTintBg,
-                iconTint = palette.pinkTint,
-                title = "Community",
-                subtitle = "Built by players"
-            )
+            // Section Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_rocket_launch_filled),
+                        contentDescription = null,
+                        tint = palette.purpleTint,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Quick Access",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textPrimary
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = toInstances)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "View All",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.textSecondary
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_right_rounded),
+                        contentDescription = null,
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            // 5 Pastel Quick Access Cards
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                QuickAccessCard(
+                    modifier = Modifier.weight(1f),
+                    icon = painterResource(R.drawable.ic_box),
+                    cardBgColor = palette.purpleTintBg.copy(alpha = 0.7f),
+                    borderColor = palette.border,
+                    iconTint = palette.purpleTint,
+                    title = "Instances",
+                    subtitle = "Manage your instances",
+                    onClick = toInstances
+                )
+                QuickAccessCard(
+                    modifier = Modifier.weight(1f),
+                    icon = painterResource(R.drawable.ic_extension_outlined),
+                    cardBgColor = palette.emeraldTintBg,
+                    borderColor = palette.emeraldBorder.copy(alpha = 0.6f),
+                    iconTint = palette.emeraldTint,
+                    title = "Addons",
+                    subtitle = "Explore mods & more",
+                    onClick = toAddons
+                )
+                QuickAccessCard(
+                    modifier = Modifier.weight(1f),
+                    icon = painterResource(R.drawable.ic_download_2_filled),
+                    cardBgColor = palette.amberTintBg,
+                    borderColor = palette.amberBorder.copy(alpha = 0.7f),
+                    iconTint = palette.amberTint,
+                    title = "Downloads",
+                    subtitle = "Your downloads here",
+                    onClick = toDownloads
+                )
+                QuickAccessCard(
+                    modifier = Modifier.weight(1f),
+                    icon = painterResource(R.drawable.ic_group_filled),
+                    cardBgColor = palette.pinkTintBg.copy(alpha = 0.75f),
+                    borderColor = palette.pinkTint.copy(alpha = 0.2f),
+                    iconTint = palette.pinkTint,
+                    title = "Friends",
+                    subtitle = "Play together",
+                    onClick = toFriends
+                )
+                QuickAccessCard(
+                    modifier = Modifier.weight(1f),
+                    icon = painterResource(R.drawable.ic_settings_filled),
+                    cardBgColor = palette.indigoTintBg,
+                    borderColor = palette.indigoBorder.copy(alpha = 0.8f),
+                    iconTint = palette.indigoTint,
+                    title = "Settings",
+                    subtitle = "Customize launcher",
+                    onClick = toSettings
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun FeatureCard(
+private fun QuickAccessCard(
     modifier: Modifier = Modifier,
     icon: Painter,
-    iconBgColor: Color,
+    cardBgColor: Color,
+    borderColor: Color,
     iconTint: Color,
     title: String,
     subtitle: String,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit
 ) {
     val palette = flintPalette()
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = palette.cardBg,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, palette.border)
+        shape = RoundedCornerShape(14.dp),
+        color = cardBgColor,
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .background(iconBgColor, shape = CircleShape),
+                    .background(palette.cardBg, shape = RoundedCornerShape(9.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
             Spacer(Modifier.width(7.dp))
@@ -404,16 +489,22 @@ private fun FeatureCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(1.dp))
                 Text(
                     text = subtitle,
                     fontSize = 8.5.sp,
                     color = palette.textSecondary,
-                    lineHeight = 11.sp,
+                    lineHeight = 10.5.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(3.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right_rounded),
+                contentDescription = null,
+                tint = iconTint.copy(alpha = 0.85f),
+                modifier = Modifier.size(14.dp)
+            )
         }
     }
 }
@@ -434,7 +525,7 @@ private fun FlintRightLaunchDock(
         modifier = modifier
             .width(204.dp)
             .fillMaxHeight(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = palette.cardBg,
         shadowElevation = 1.dp,
         border = BorderStroke(1.dp, palette.border)
@@ -442,11 +533,11 @@ private fun FlintRightLaunchDock(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Online Status Dot
+            // Top-right Online Status
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -460,34 +551,35 @@ private fun FlintRightLaunchDock(
                 Spacer(Modifier.width(5.dp))
                 Text(
                     text = "Online",
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textSecondary
                 )
             }
 
-            // User Avatar, Name, Status Pill
+            // Center Profile Avatar, Username & Account Pill
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(vertical = 4.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(68.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .size(58.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .border(
-                            width = 2.5.dp,
+                            width = 2.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(Color(0xFFC084FC), Color(0xFF7C3AED))
                             ),
-                            shape = RoundedCornerShape(18.dp)
-                        ),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable(onClick = toAccountManageScreen),
                     contentAlignment = Alignment.Center
                 ) {
                     if (account != null) {
                         PlayerFace(
                             account = account,
-                            avatarSize = 64.dp,
+                            avatarSize = 54.dp,
                             refreshKey = refreshWardrobe
                         )
                     } else {
@@ -499,16 +591,14 @@ private fun FlintRightLaunchDock(
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
-
                 Text(
                     text = account?.username ?: "hero",
-                    fontSize = 16.5.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-
-                Spacer(Modifier.height(4.dp))
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -516,18 +606,18 @@ private fun FlintRightLaunchDock(
                     modifier = Modifier.clickable(onClick = toAccountManageScreen)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
+                                .size(5.dp)
                                 .background(palette.textMuted, shape = CircleShape)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             text = account?.let { getAccountTypeName(it) } ?: "Offline",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                             color = palette.textSecondary
                         )
@@ -535,152 +625,16 @@ private fun FlintRightLaunchDock(
                 }
             }
 
-            // Bottom Section: Version Selector Card & Big Launch Button
+            // Bottom Launch Button + Version Selector
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Version Selector Card
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = palette.cardSubtleBg,
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = toVersionManageScreen)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.img_old_grass_block),
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = currentVersion?.getVersionName() ?: "1.16",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.textPrimary,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = "Minecraft " + (currentVersion?.getVersionName() ?: "1.16"),
-                                fontSize = 9.5.sp,
-                                color = palette.textMuted,
-                                maxLines = 1
-                            )
-                        }
-                        IconButton(
-                            onClick = toVersionSettingsScreen,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_settings_filled),
-                                contentDescription = "Settings",
-                                tint = palette.textMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Version-Aware Renderer Suggestion Pill
-                if (currentVersion != null) {
-                    val context = LocalContext.current
-                    var rendererRev by remember(currentVersion) { mutableIntStateOf(0) }
-                    val recommendation = remember(currentVersion, rendererRev) {
-                        RendererAdvisor.recommendForInstalledVersion(context, currentVersion)
-                    }
-                    val effectiveRendererId = remember(currentVersion, rendererRev) {
-                        currentVersion.getRenderer()
-                    }
-                    if (recommendation != null) {
-                        val matchesRec = effectiveRendererId == recommendation.renderer.getUniqueIdentifier()
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (!matchesRec) palette.purpleTintBg else palette.cardSubtleBg,
-                            border = BorderStroke(
-                                1.dp,
-                                if (!matchesRec) palette.accent.copy(alpha = 0.45f) else palette.border
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 9.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                                ) {
-                                    Text(
-                                        text = if (matchesRec) {
-                                            "Optimal: ${recommendation.renderer.getRendererName()}"
-                                        } else {
-                                            "Suggest: ${recommendation.renderer.getRendererName()}"
-                                        },
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (matchesRec) palette.textSecondary else palette.accent,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = recommendation.category.label,
-                                        fontSize = 8.5.sp,
-                                        color = palette.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (!matchesRec) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = palette.accent,
-                                        modifier = Modifier.clickable {
-                                            runCatching {
-                                                val cfg = currentVersion.getVersionConfig()
-                                                cfg.renderer = recommendation.renderer.getUniqueIdentifier()
-                                                recommendation.suggestedGraphicsApi?.let { api ->
-                                                    cfg.graphicsApi = api
-                                                }
-                                                cfg.saveWithThrowable()
-                                                rendererRev++
-                                                Toast.makeText(
-                                                    context,
-                                                    "Applied ${recommendation.renderer.getRendererName()} for ${currentVersion.getVersionName()}",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                        }
-                                    ) {
-                                        Text(
-                                            text = "Apply",
-                                            color = Color.White,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Big Purple Gradient Capsule Launch Button
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
@@ -694,15 +648,71 @@ private fun FlintRightLaunchDock(
                             painter = painterResource(R.drawable.ic_play_arrow_filled),
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Launch",
                             color = Color.White,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            painter = painterResource(R.drawable.ic_keyboard_arrow_right),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.cardSubtleBg,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = toVersionManageScreen)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.img_old_grass_block),
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentVersion?.getVersionName() ?: "No Version",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (currentVersion != null) "Selected Version" else "Tap to install",
+                                fontSize = 9.sp,
+                                color = palette.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        IconButton(
+                            onClick = if (currentVersion != null) toVersionSettingsScreen else toVersionManageScreen,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                                contentDescription = "Version Options",
+                                tint = palette.textMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

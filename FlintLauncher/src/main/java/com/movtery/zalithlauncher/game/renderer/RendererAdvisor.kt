@@ -326,7 +326,8 @@ object RendererAdvisor {
         if (pa != null && pb != null) {
             if (pa.first != pb.first) return pa.first.compareTo(pb.first)
             if (pa.second != pb.second) return pa.second.compareTo(pb.second)
-            return pa.third.compareTo(pb.third)
+            if (pa.third != pb.third) return pa.third.compareTo(pb.third)
+            return preReleaseRank(a).compareTo(preReleaseRank(b))
         }
         return runCatching {
             when {
@@ -335,6 +336,19 @@ object RendererAdvisor {
                 else -> 0
             }
         }.getOrDefault(0)
+    }
+
+    private fun preReleaseRank(ver: String): Int {
+        val suffix = ver.trim().substringAfter('-', "")
+        if (suffix.isEmpty()) return Int.MAX_VALUE // Final release > any snapshot/pre/rc
+        val num = suffix.substringAfterLast('-', "0").toIntOrNull() ?: 0
+        val stageOffset = when {
+            suffix.startsWith("snapshot", ignoreCase = true) -> 0
+            suffix.startsWith("pre", ignoreCase = true) -> 10_000
+            suffix.startsWith("rc", ignoreCase = true) -> 20_000
+            else -> 30_000
+        }
+        return stageOffset + num
     }
 
     private fun isVersionSupportedByRenderer(
@@ -417,7 +431,10 @@ object RendererAdvisor {
             }
             VersionReleaseCategory.NEXT_GEN_VULKAN -> {
                 recommended = mobileGlues ?: kopperZink ?: krypton ?: availableRenderers.first()
-                val targetApi = if (profile.hasVulkanSupport) GraphicsApi.VULKAN else GraphicsApi.DEFAULT_OPENGL
+                // Only auto-suggest Vulkan on Android 13+ / modern Adreno where Vulkan 1.2+ extensions are typically available;
+                // otherwise prefer OpenGL (DEFAULT_OPENGL) to prevent "No Vulkan capable devices" startup failures.
+                val likelyVulkan12Capable = profile.hasVulkanSupport && (profile.androidSdk >= 33 || profile.isAdreno)
+                val targetApi = if (likelyVulkan12Capable) GraphicsApi.VULKAN else GraphicsApi.DEFAULT_OPENGL
                 suggestedApi = targetApi
                 headline = "Recommended: ${recommended.getRendererName()}"
                 reason = "Minecraft $mcVersion supports Vulkan rendering. ${recommended.getRendererName()} with ${targetApi.displayName} fits ${profile.shortGpuLabel}."
@@ -425,7 +442,7 @@ object RendererAdvisor {
         }
 
         val currentRenderer = findByIdOrUnique(availableRenderers, currentEffectiveRendererId)
-        val isIncompatible = if (currentRenderer != null && category != VersionReleaseCategory.NEXT_GEN_VULKAN) {
+        val isIncompatible = if (currentRenderer != null && (category != VersionReleaseCategory.NEXT_GEN_VULKAN || suggestedApi != GraphicsApi.VULKAN)) {
             !isVersionSupportedByRenderer(mcVersion, versionNameHint, currentRenderer)
         } else {
             false

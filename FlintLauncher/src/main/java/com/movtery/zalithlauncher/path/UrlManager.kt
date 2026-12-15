@@ -54,7 +54,7 @@ const val URL_EASYTIER: String = "https://easytier.cn/"
 
 const val URL_GITHUB_RENDERER_PLUGINS = "https://github.com/ShirosakiMio/FCLRendererPlugin/releases/tag/Renderer"
 const val URL_GITHUB_DRIVER_PLUGINS = "https://github.com/FCL-Team/FCLDriverPlugin/releases/tag/Turnip"
-const val URL_GITHUB_NATIVE_LIB_PLUGINS = "https://github.com/XhilousXD/FlintLauncher/releases"
+const val URL_GITHUB_NATIVE_LIB_PLUGINS = "https://github.com/ZalithLauncher/NativeLibPlugin/releases"
 
 const val URL_NETLIFY_BASE: String = "https://flintlauncher.netlify.app"
 const val URL_NETLIFY_LATEST_API: String = "$URL_NETLIFY_BASE/api/v1/latest"

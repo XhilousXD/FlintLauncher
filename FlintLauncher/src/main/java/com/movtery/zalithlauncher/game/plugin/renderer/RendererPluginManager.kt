@@ -88,12 +88,12 @@ object RendererPluginManager: ApkPluginManager() {
             val metaData = info.metaData ?: return
             if (
                 metaData.getBoolean("fclPlugin", false) ||
+                metaData.getBoolean("zalithRendererPlugin", false) ||
                 metaData.getBoolean("flintRendererPlugin", false)
             ) {
                 val packageManager = context.packageManager
                 val packageName = info.packageName
                 val appName = info.loadLabel(packageManager).toString()
-                if (packageName == "com.fcl.plugin.mobileglues") return // MobileGlues is already built-in
 
                 // 如果已加载新架构渲染器插件，此处不再继续加载其提供的旧架构
                 if (

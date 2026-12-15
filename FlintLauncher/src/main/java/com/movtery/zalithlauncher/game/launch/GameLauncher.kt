@@ -45,6 +45,7 @@ import com.movtery.zalithlauncher.game.plugin.renderer_v2.RendererV2Data
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.data.VersionEnvStorage
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.movtery.zalithlauncher.game.support.touch_controller.ControllerProxy
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -436,7 +437,7 @@ private fun setRendererEnv(envMap: MutableMap<String, String>, version: Version)
     val rendererId = renderer.getRendererId()
 
     // SDL 环境变量
-    envMap["SDL_OPENGL_LIBRARY"] = rendererId
+    envMap["SDL_OPENGL_LIBRARY"] = getRendererLibrary() ?: rendererId
 
     if (rendererId.startsWith("opengles2")) {
         envMap["LIBGL_ES"] = "2"
@@ -481,9 +482,9 @@ private fun setRendererEnv(envMap: MutableMap<String, String>, version: Version)
 
     envMap["POJAV_RENDERER"] = rendererId
 
-    if (RendererPluginManager.selectedRendererPlugin != null) return
+    if (RendererPluginManager.selectedRendererPlugin != null || renderer is Plugin) return
 
-    if (renderer != GL4ESRenderer && renderer != NGGL4ESRenderer) {
+    if (renderer != GL4ESRenderer && renderer != NGGL4ESRenderer && renderer != MobileGluesRenderer) {
         envMap["MESA_LOADER_DRIVER_OVERRIDE"] = "zink"
         envMap["MESA_GLSL_CACHE_DIR"] = PathManager.DIR_CACHE.absolutePath
         envMap["MESA_GL_VERSION_OVERRIDE"] = "4.6"

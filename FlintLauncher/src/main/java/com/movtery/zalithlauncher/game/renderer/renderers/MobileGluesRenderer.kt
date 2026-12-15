@@ -7,6 +7,7 @@ package com.movtery.zalithlauncher.game.renderer.renderers
 
 import android.os.Environment
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
+import com.movtery.zalithlauncher.path.PathManager
 import java.io.File
 
 object MobileGluesRenderer : RendererInterface {
@@ -23,9 +24,16 @@ object MobileGluesRenderer : RendererInterface {
     override fun getDisplayMinMCVersion(): String = "1.17"
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
-        val mgDir = File(Environment.getExternalStorageDirectory(), "MG")
-        if (!mgDir.exists()) {
-            runCatching { mgDir.mkdirs() }
+        val externalMgDir = File(Environment.getExternalStorageDirectory(), "MG")
+        val canUseExternal = runCatching {
+            (externalMgDir.exists() || externalMgDir.mkdirs()) && externalMgDir.canWrite()
+        }.getOrDefault(false)
+        val mgDir = if (canUseExternal) {
+            externalMgDir
+        } else {
+            File(PathManager.DIR_FILES_EXTERNAL, "MG").apply {
+                runCatching { mkdirs() }
+            }
         }
         buildMap {
             put("LIBGL_ES", "3")

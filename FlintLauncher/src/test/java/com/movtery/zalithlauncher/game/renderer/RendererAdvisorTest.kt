@@ -163,5 +163,25 @@ class RendererAdvisorTest {
         )
         assertEquals(VersionReleaseCategory.NEXT_GEN_VULKAN, vulkanRec!!.category)
         assertEquals(GraphicsApi.VULKAN, vulkanRec.suggestedGraphicsApi)
+
+        val olderMaliProfile = DeviceHardwareProfile(
+            gpuVendor = GpuVendor.MALI,
+            gpuName = "Mali-G57 MC2",
+            socName = "MT6833",
+            hasVulkanSupport = true,
+            totalRamMb = 4096,
+            androidSdk = 31
+        )
+        val mc263Rec = RendererAdvisor.recommendForVersion(
+            mcVersion = "26.3",
+            hasVulkanBackend = true,
+            currentEffectiveRendererId = NGGL4ESRenderer.getUniqueIdentifier(),
+            profile = olderMaliProfile,
+            availableRenderers = builtInRenderers
+        )
+        assertEquals(VersionReleaseCategory.NEXT_GEN_VULKAN, mc263Rec!!.category)
+        assertEquals(GraphicsApi.DEFAULT_OPENGL, mc263Rec.suggestedGraphicsApi)
+        assertEquals(MobileGluesRenderer.getUniqueIdentifier(), mc263Rec.renderer.getUniqueIdentifier())
+        assertTrue(mc263Rec.isCurrentIncompatible)
     }
 }

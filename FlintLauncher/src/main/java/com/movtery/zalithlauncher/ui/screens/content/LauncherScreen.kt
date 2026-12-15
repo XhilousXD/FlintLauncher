@@ -155,13 +155,13 @@ private fun FlintCenterContent(
         modifier = modifier.fillMaxHeight(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Hero Warning Banner Card
+        // Hero Banner Card
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             shape = RoundedCornerShape(20.dp),
-            shadowElevation = 3.dp,
+            shadowElevation = 1.dp,
             border = BorderStroke(1.dp, palette.borderStrong)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -173,21 +173,43 @@ private fun FlintCenterContent(
                     contentScale = ContentScale.Crop
                 )
 
-                // Dark gradient overlay on the left
+                // Dark gradient overlay on the left for text legibility while keeping sunset vivid on right
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(
-                                    Color(0xF518181B),
-                                    Color(0xD918181B),
-                                    Color(0x8018181B),
-                                    Color(0x2018181B)
+                                    Color(0xE6111318),
+                                    Color(0xBF111318),
+                                    Color(0x59111318),
+                                    Color(0x0D111318)
                                 )
                             )
                         )
                 )
+
+                // Top-right banner dots
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 14.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(Color(0xFF7C3AED), shape = CircleShape)
+                    )
+                    repeat(3) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .background(Color.White.copy(alpha = 0.7f), shape = CircleShape)
+                        )
+                    }
+                }
 
                 // Content inside banner
                 Column(
@@ -201,7 +223,7 @@ private fun FlintCenterContent(
                             Icon(
                                 painter = painterResource(R.drawable.ic_rocket_launch_filled),
                                 contentDescription = null,
-                                tint = Color(0xFFF97316),
+                                tint = Color(0xFFFACC15),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -228,59 +250,63 @@ private fun FlintCenterContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        Surface(
-                            modifier = Modifier.clickable {
-                                onOpenLink(BuildKeys.URL_HOME)
-                            },
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color(0x66000000),
-                            border = BorderStroke(1.dp, Color(0xFFF97316))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
+                                    )
+                                )
+                                .clickable {
+                                    onOpenLink(BuildKeys.URL_HOME)
+                                }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_github),
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "Flint on GitHub",
                                     color = Color.White,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
-                                Spacer(Modifier.width(4.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_link),
+                                    painter = painterResource(R.drawable.ic_arrow_right_rounded),
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0x77000000)
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0x99111318)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_info_filled),
                                     contentDescription = null,
-                                    tint = Color(0xFFF97316),
+                                    tint = Color.White.copy(alpha = 0.9f),
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "Inbuilt MobileGlues Ready",
-                                    color = Color(0xFFD4D4D8),
+                                    color = Color(0xFFE4E4E7),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -348,7 +374,7 @@ private fun FeatureCard(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = palette.cardBg,
-        shadowElevation = 2.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Row(
@@ -357,7 +383,7 @@ private fun FeatureCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(34.dp)
                     .background(iconBgColor, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -365,17 +391,18 @@ private fun FeatureCard(
                     painter = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -383,9 +410,17 @@ private fun FeatureCard(
                     fontSize = 9.sp,
                     color = palette.textSecondary,
                     lineHeight = 12.sp,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right_rounded),
+                contentDescription = null,
+                tint = palette.textMuted,
+                modifier = Modifier.size(15.dp)
+            )
         }
     }
 }
@@ -408,7 +443,7 @@ private fun FlintRightLaunchDock(
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,
-        shadowElevation = 3.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
@@ -450,7 +485,7 @@ private fun FlintRightLaunchDock(
                         .border(
                             width = 2.5.dp,
                             brush = Brush.linearGradient(
-                                colors = listOf(Color(0xFFFF9E80), Color(0xFFFF5252))
+                                colors = listOf(Color(0xFFC084FC), Color(0xFF7C3AED))
                             ),
                             shape = RoundedCornerShape(18.dp)
                         ),
@@ -574,7 +609,7 @@ private fun FlintRightLaunchDock(
                         val matchesRec = effectiveRendererId == recommendation.renderer.getUniqueIdentifier()
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (!matchesRec) palette.orangeTintBg else palette.cardSubtleBg,
+                            color = if (!matchesRec) palette.purpleTintBg else palette.cardSubtleBg,
                             border = BorderStroke(
                                 1.dp,
                                 if (!matchesRec) palette.accent.copy(alpha = 0.45f) else palette.border
@@ -647,14 +682,19 @@ private fun FlintRightLaunchDock(
                     }
                 }
 
-                // Big Orange Capsule Launch Button
-                Button(
-                    onClick = { onLaunchGame(currentVersion) },
-                    shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent),
+                // Big Purple Gradient Capsule Launch Button
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
+                            )
+                        )
+                        .clickable { onLaunchGame(currentVersion) },
+                    contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(

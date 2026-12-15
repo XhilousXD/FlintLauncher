@@ -680,7 +680,7 @@ fun FlintLauncherTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = MotionScheme.standard(),
             typography = AppTypography,
             content = content
         )

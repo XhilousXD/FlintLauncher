@@ -113,14 +113,6 @@ fun BackgroundCard(
     border: BorderStroke? = BorderStroke(1.dp, flintPalette().border),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = flintPalette()
-    val bevelColor = remember(palette.isDark, palette.borderStrong) {
-        if (palette.isDark) Color(0xFF0E0B0A) else palette.borderStrong.copy(alpha = 0.9f)
-    }
-    val highlightColor = remember(palette.isDark) {
-        if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.85f)
-    }
-
     Card(
         modifier = modifier,
         shape = shape,
@@ -130,8 +122,7 @@ fun BackgroundCard(
     ) {
         Column(
             modifier = Modifier
-                .backgroundGlass(blur, colors.containerColor, influencedByBackground)
-                .flint3dBevel(shape, highlightColor, bevelColor),
+                .backgroundGlass(blur, colors.containerColor, influencedByBackground),
             content = content
         )
     }
@@ -163,44 +154,18 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
-    val palette = flintPalette()
-    val bevelColor = remember(palette.isDark, palette.borderStrong) {
-        if (palette.isDark) Color(0xFF0E0B0A) else palette.borderStrong.copy(alpha = 0.9f)
-    }
-    val highlightColor = remember(palette.isDark) {
-        if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.85f)
-    }
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressProgress = animateFloatAsState(
-        targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = tween(durationMillis = 80),
-        label = "flintCardPress"
-    )
-
     Card(
-        modifier = modifier.graphicsLayer {
-            val p = pressProgress.value
-            if (p > 0f) {
-                translationY = p * 1.5.dp.toPx()
-                val s = 1f - p * 0.008f
-                scaleX = s
-                scaleY = s
-            }
-        },
+        modifier = modifier,
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
         onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource
+        enabled = enabled
     ) {
         Column(
             modifier = Modifier
-                .backgroundGlass(blur, colors.containerColor, influencedByBackground)
-                .flint3dBevel(shape, highlightColor, bevelColor),
+                .backgroundGlass(blur, colors.containerColor, influencedByBackground),
             content = content
         )
     }

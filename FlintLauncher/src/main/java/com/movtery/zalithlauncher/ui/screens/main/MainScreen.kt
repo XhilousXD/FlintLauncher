@@ -76,6 +76,10 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
@@ -200,12 +204,52 @@ fun MainScreen(
     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
     val launcherBackgroundOpacity = AllSettings.launcherBackgroundOpacity.state.toFloat() / 100f
 
+    val palette = flintPalette()
     val backgroundColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
-    } else backgroundColor()
+    } else Color.Transparent
 
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (!isBackgroundValid) {
+                    Modifier.drawWithCache {
+                        val gradient = Brush.linearGradient(
+                            colors = if (palette.isDark) {
+                                listOf(Color(0xFF120E1E), Color(0xFF19132B), Color(0xFF141022))
+                            } else {
+                                listOf(Color(0xFFF6F3FF), Color(0xFFEDE8FF), Color(0xFFF8F6FF))
+                            }
+                        )
+                        val voxelColor1 = if (palette.isDark) Color(0x188B5CF6) else Color(0x1AC4B5FD)
+                        val voxelColor2 = if (palette.isDark) Color(0x12A78BFA) else Color(0x14DDD6FE)
+                        onDrawBehind {
+                            drawRect(brush = gradient)
+                            drawRoundRect(
+                                color = voxelColor1,
+                                topLeft = Offset(size.width * 0.36f, size.height * 0.04f),
+                                size = Size(18.dp.toPx(), 18.dp.toPx()),
+                                cornerRadius = CornerRadius(4.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = voxelColor2,
+                                topLeft = Offset(size.width * 0.44f, size.height * 0.11f),
+                                size = Size(12.dp.toPx(), 12.dp.toPx()),
+                                cornerRadius = CornerRadius(3.dp.toPx())
+                            )
+                            drawRoundRect(
+                                color = voxelColor1,
+                                topLeft = Offset(size.width * 0.87f, size.height * 0.86f),
+                                size = Size(16.dp.toPx(), 16.dp.toPx()),
+                                cornerRadius = CornerRadius(4.dp.toPx())
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
@@ -581,30 +625,14 @@ private fun TopBarThemeToggle() {
     val palette = flintPalette()
     var centerOffset by remember { mutableStateOf<Offset?>(null) }
 
-    val rotation by animateFloatAsState(
-        targetValue = if (isDark) 180f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "themeIconRotation"
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isDark) palette.orangeTintBg else palette.cardBg,
-        animationSpec = tween(320),
-        label = "themeToggleBg"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isDark) palette.accent.copy(alpha = 0.45f) else palette.border,
-        animationSpec = tween(320),
-        label = "themeToggleBorder"
-    )
-
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = bgColor,
-        shadowElevation = 1.5.dp,
-        border = BorderStroke(1.dp, borderColor),
+        color = if (isDark) palette.purpleTintBg else palette.cardBg,
+        shadowElevation = 0.5.dp,
+        border = BorderStroke(
+            1.dp,
+            if (isDark) palette.accent.copy(alpha = 0.45f) else palette.border
+        ),
         modifier = Modifier
             .size(38.dp)
             .onGloballyPositioned { coords ->
@@ -620,25 +648,14 @@ private fun TopBarThemeToggle() {
             }
     ) {
         Box(contentAlignment = Alignment.Center) {
-            AnimatedContent(
-                targetState = isDark,
-                transitionSpec = {
-                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.72f)) togetherWith
-                        (fadeOut(tween(180)) + scaleOut(targetScale = 0.72f))
-                },
-                label = "themeIconContent"
-            ) { dark ->
-                Icon(
-                    painter = painterResource(
-                        if (dark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
-                    ),
-                    contentDescription = stringResource(R.string.settings_launcher_dark_mode_title),
-                    tint = if (dark) palette.amberTint else palette.textSecondary,
-                    modifier = Modifier
-                        .size(19.dp)
-                        .rotate(rotation)
-                )
-            }
+            Icon(
+                painter = painterResource(
+                    if (isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
+                ),
+                contentDescription = stringResource(R.string.settings_launcher_dark_mode_title),
+                tint = if (isDark) palette.amberTint else palette.textSecondary,
+                modifier = Modifier.size(19.dp)
+            )
         }
     }
 }
@@ -653,7 +670,7 @@ private fun TopBarActionIcon(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = palette.cardBg,
-        shadowElevation = 1.5.dp,
+        shadowElevation = 0.5.dp,
         border = BorderStroke(1.dp, palette.border),
         modifier = Modifier
             .size(38.dp)

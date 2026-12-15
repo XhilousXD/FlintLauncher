@@ -5,9 +5,6 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,9 +27,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -71,7 +69,7 @@ fun FlintLeftSidebar(
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,
-        shadowElevation = 3.dp,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
@@ -208,26 +206,8 @@ private fun SidebarNavItem(
     onClick: () -> Unit
 ) {
     val palette = flintPalette()
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) palette.accent else Color.Transparent,
-        animationSpec = tween(220),
-        label = "navBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) Color.White else palette.textSecondary,
-        animationSpec = tween(220),
-        label = "navContent"
-    )
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) 3.5.dp else 0.dp,
-        animationSpec = tween(220),
-        label = "navIndicatorW"
-    )
-    val indicatorGap by animateDpAsState(
-        targetValue = if (selected) 5.dp else 0.dp,
-        animationSpec = tween(220),
-        label = "navIndicatorGap"
-    )
+    val contentColor = if (selected) Color.White else palette.textSecondary
+    val itemShape = RoundedCornerShape(if (selected) 18.dp else 14.dp)
 
     Row(
         modifier = Modifier
@@ -235,20 +215,30 @@ private fun SidebarNavItem(
             .height(if (selected) 36.dp else 34.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (indicatorWidth > 0.dp) {
+        if (selected) {
             Box(
                 modifier = Modifier
-                    .width(indicatorWidth)
+                    .width(3.5.dp)
                     .height(22.dp)
                     .background(palette.accent, shape = RoundedCornerShape(2.dp))
             )
-            Spacer(Modifier.width(indicatorGap))
+            Spacer(Modifier.width(5.dp))
         }
-        Surface(
-            shape = RoundedCornerShape(if (selected) 16.dp else 14.dp),
-            color = containerColor,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
+                .clip(itemShape)
+                .then(
+                    if (selected) {
+                        Modifier.background(
+                            Brush.horizontalGradient(
+                                colors = listOf(Color(0xFF9333EA), Color(0xFF7C3AED))
+                            )
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
                 .clickable(onClick = onClick)
         ) {
             Row(

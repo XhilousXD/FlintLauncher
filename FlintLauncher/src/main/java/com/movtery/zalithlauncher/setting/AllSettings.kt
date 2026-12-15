@@ -404,22 +404,22 @@ object AllSettings : SettingsRegistry() {
     /**
      * 持续型节日彩蛋效果
      */
-    val launcherFestivalEffects = boolSetting("launcherFestivalEffects", true)
+    val launcherFestivalEffects = boolSetting("launcherFestivalEffects", false)
 
     /**
      * 动画倍速
      */
-    val launcherAnimateSpeed = intSetting("launcherAnimateSpeed", 5, 0..10)
+    val launcherAnimateSpeed = intSetting("launcherAnimateSpeed", 6, 0..10)
 
     /**
      * 动画幅度
      */
-    val launcherAnimateExtent = intSetting("launcherAnimateExtent", 5, 0..10)
+    val launcherAnimateExtent = intSetting("launcherAnimateExtent", 3, 0..10)
 
     /**
      * 启动器页面切换动画类型
      */
-    val launcherSwapAnimateType = enumSetting("launcherSwapAnimateType", TransitionAnimationType.JELLY_BOUNCE)
+    val launcherSwapAnimateType = enumSetting("launcherSwapAnimateType", TransitionAnimationType.SLICE_IN)
 
     /**
      * 主界面操作菜单的停泊侧

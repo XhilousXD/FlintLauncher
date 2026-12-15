@@ -41,6 +41,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -86,7 +87,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -207,11 +210,24 @@ fun MainScreen(
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else Color.Transparent
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
-        contentColor = onBackgroundColor()
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val baseDensity = LocalDensity.current
+        val guiScale = remember(maxWidth, maxHeight) {
+            minOf(maxWidth.value / 860f, maxHeight.value / 400f).coerceIn(0.76f, 1.12f)
+        }
+        val scaledDensity = remember(baseDensity, guiScale) {
+            Density(
+                density = baseDensity.density * guiScale,
+                fontScale = baseDensity.fontScale
+            )
+        }
+
+        CompositionLocalProvider(LocalDensity provides scaledDensity) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = backgroundColor,
+                contentColor = onBackgroundColor()
+            ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (!isBackgroundValid) {
                 Image(
@@ -376,6 +392,8 @@ fun MainScreen(
                     }
                 }
             }
+        }
+        }
         }
         }
     }

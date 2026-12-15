@@ -65,7 +65,7 @@ fun FlintLeftSidebar(
 
     Surface(
         modifier = modifier
-            .width(160.dp)
+            .width(148.dp)
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,

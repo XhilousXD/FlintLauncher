@@ -328,15 +328,15 @@ private fun FlintCenterContent(
                 iconBgColor = palette.orangeTintBg,
                 iconTint = palette.orangeTint,
                 title = "Easy to Use",
-                subtitle = "Launch and play with a single click"
+                subtitle = "One-click launch & play"
             )
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_box),
                 iconBgColor = palette.emeraldTintBg,
                 iconTint = palette.emeraldTint,
-                title = "Custom Instances",
-                subtitle = "Manage your worlds and mods effortlessly",
+                title = "Instances",
+                subtitle = "Manage worlds & mods",
                 onClick = toVersionManageScreen
             )
             FeatureCard(
@@ -344,16 +344,16 @@ private fun FlintCenterContent(
                 icon = painterResource(R.drawable.ic_center_focus_strong_filled),
                 iconBgColor = palette.purpleTintBg,
                 iconTint = palette.purpleTint,
-                title = "Safe & Lightweight",
-                subtitle = "Built for performance and privacy"
+                title = "Lightweight",
+                subtitle = "Fast & privacy focused"
             )
             FeatureCard(
                 modifier = Modifier.weight(1f),
                 icon = painterResource(R.drawable.ic_favorite_filled),
                 iconBgColor = palette.pinkTintBg,
                 iconTint = palette.pinkTint,
-                title = "Community Driven",
-                subtitle = "Made with passion by players, for players"
+                title = "Community",
+                subtitle = "Built by players"
             )
         }
     }
@@ -378,12 +378,12 @@ private fun FeatureCard(
         border = BorderStroke(1.dp, palette.border)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(28.dp)
                     .background(iconBgColor, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -391,36 +391,29 @@ private fun FeatureCard(
                     painter = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(7.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 11.5.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(1.dp))
                 Text(
                     text = subtitle,
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
                     color = palette.textSecondary,
-                    lineHeight = 12.sp,
+                    lineHeight = 11.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                contentDescription = null,
-                tint = palette.textMuted,
-                modifier = Modifier.size(15.dp)
-            )
         }
     }
 }
@@ -439,7 +432,7 @@ private fun FlintRightLaunchDock(
     val palette = flintPalette()
     Surface(
         modifier = modifier
-            .width(220.dp)
+            .width(204.dp)
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,

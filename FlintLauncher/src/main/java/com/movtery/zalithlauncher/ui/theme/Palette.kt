@@ -23,7 +23,12 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
@@ -97,36 +102,90 @@ val FlintLightSurfacePalette = FlintSurfacePalette(
 
 val FlintDarkSurfacePalette = FlintSurfacePalette(
     isDark = true,
-    cardBg = Color(0xFF1A1625),
-    cardSubtleBg = Color(0xFF221D30),
-    cardMutedBg = Color(0xFF282238),
-    chipBg = Color(0xFF302944),
-    border = Color(0xFF352D4B),
-    borderStrong = Color(0xFF473D64),
-    textPrimary = Color(0xFFF5F3FF),
-    textSecondary = Color(0xFFC4BFE0),
-    textMuted = Color(0xFF8C85A8),
-    accent = Color(0xFF8B5CF6),
-    orangeTintBg = Color(0xFF3B2116),
-    orangeTint = Color(0xFFFF8A65),
-    emeraldTintBg = Color(0xFF152920),
+    cardBg = Color(0x8C1E1238),
+    cardSubtleBg = Color(0x7328184B),
+    cardMutedBg = Color(0x6621143D),
+    chipBg = Color(0x8033205E),
+    border = Color(0x5CA78BFA),
+    borderStrong = Color(0x85C084FC),
+    textPrimary = Color(0xFFF8F6FF),
+    textSecondary = Color(0xFFD6CFF0),
+    textMuted = Color(0xFFA599CC),
+    accent = Color(0xFF9333EA),
+    orangeTintBg = Color(0x4DEA580C),
+    orangeTint = Color(0xFFFB923C),
+    emeraldTintBg = Color(0x45059669),
     emeraldTint = Color(0xFF34D399),
-    emeraldBorder = Color(0xFF1F4736),
-    indigoTintBg = Color(0xFF201F38),
+    emeraldBorder = Color(0x6634D399),
+    indigoTintBg = Color(0x454F46E5),
     indigoTint = Color(0xFF818CF8),
-    indigoBorder = Color(0xFF32305A),
-    purpleTintBg = Color(0xFF291D3D),
-    purpleTint = Color(0xFFA78BFA),
-    pinkTintBg = Color(0xFF381A29),
+    indigoBorder = Color(0x66818CF8),
+    purpleTintBg = Color(0x527C3AED),
+    purpleTint = Color(0xFFC084FC),
+    pinkTintBg = Color(0x45DB2777),
     pinkTint = Color(0xFFF472B6),
-    amberTintBg = Color(0xFF312614),
+    amberTintBg = Color(0x45D97706),
     amberTint = Color(0xFFFBBF24),
-    amberBorder = Color(0xFF4F3C1E),
-    enabledBg = Color(0xFF163324),
+    amberBorder = Color(0x66FBBF24),
+    enabledBg = Color(0x4516A34A),
     enabledText = Color(0xFF4ADE80),
-    disabledBg = Color(0xFF3B191B),
+    disabledBg = Color(0x45DC2626),
     disabledText = Color(0xFFF87171),
 )
+
+/**
+ * GPU-cached lightweight frosted rough-glass sheen + subtle micro-grain for dark mode widgets.
+ * Zero per-frame allocations and no heavy runtime blur.
+ */
+fun Modifier.flintDarkGlassTexture(enabled: Boolean): Modifier {
+    if (!enabled) return this
+    return this.drawWithCache {
+        val sheen = Brush.linearGradient(
+            colors = listOf(
+                Color(0x1FF5F3FF),
+                Color(0x0A8B5CF6),
+                Color(0x143B0764)
+            )
+        )
+        val step = 14f
+        val cols = (size.width / step).toInt().coerceIn(1, 36)
+        val rows = (size.height / step).toInt().coerceIn(1, 24)
+        val lightDots = ArrayList<Offset>(cols * rows / 2)
+        val darkDots = ArrayList<Offset>(cols * rows / 2)
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                val hash = (r * 73856093) xor (c * 19349663)
+                val dx = ((hash and 0x7) - 3.5f) * 0.8f
+                val dy = (((hash shr 3) and 0x7) - 3.5f) * 0.8f
+                val pt = Offset(
+                    x = (c + 0.5f) * (size.width / cols) + dx,
+                    y = (r + 0.5f) * (size.height / rows) + dy
+                )
+                if ((hash and 1) == 0) lightDots.add(pt) else darkDots.add(pt)
+            }
+        }
+        onDrawWithContent {
+            drawRect(brush = sheen)
+            if (lightDots.isNotEmpty()) {
+                drawPoints(
+                    points = lightDots,
+                    pointMode = PointMode.Points,
+                    color = Color(0x14FFFFFF),
+                    strokeWidth = 1.3f
+                )
+            }
+            if (darkDots.isNotEmpty()) {
+                drawPoints(
+                    points = darkDots,
+                    pointMode = PointMode.Points,
+                    color = Color(0x16090414),
+                    strokeWidth = 1.3f
+                )
+            }
+            drawContent()
+        }
+    }
+}
 
 val LocalFlintPalette = staticCompositionLocalOf { FlintLightSurfacePalette }
 

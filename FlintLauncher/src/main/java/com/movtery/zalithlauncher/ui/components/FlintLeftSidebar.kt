@@ -41,6 +41,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
+import com.movtery.zalithlauncher.ui.theme.flintDarkGlassTexture
 import com.movtery.zalithlauncher.ui.theme.flintPalette
 
 @Composable
@@ -69,12 +70,13 @@ fun FlintLeftSidebar(
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,
-        shadowElevation = 1.dp,
+        shadowElevation = if (palette.isDark) 0.dp else 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .flintDarkGlassTexture(palette.isDark)
                 .padding(horizontal = 7.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {

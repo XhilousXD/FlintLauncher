@@ -58,6 +58,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.navigateTo
+import com.movtery.zalithlauncher.ui.theme.flintDarkGlassTexture
 import com.movtery.zalithlauncher.ui.theme.flintPalette
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 
@@ -168,7 +169,7 @@ private fun FlintHeroBanner(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 1.dp,
+        shadowElevation = if (palette.isDark) 0.dp else 1.dp,
         border = BorderStroke(1.dp, palette.borderStrong)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -230,14 +231,23 @@ private fun FlintHeroBanner(
 
                     Spacer(Modifier.height(10.dp))
 
-                    Text(
-                        text = BuildKeys.LAUNCHER_NAME,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 23.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Flint ",
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 23.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Launcher",
+                            color = Color(0xFFC084FC),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 23.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     Spacer(Modifier.height(6.dp))
 
@@ -331,12 +341,13 @@ private fun QuickAccessSection(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = palette.cardBg,
-        shadowElevation = 1.dp,
+        shadowElevation = if (palette.isDark) 0.dp else 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .flintDarkGlassTexture(palette.isDark)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -458,7 +469,9 @@ private fun QuickAccessTile(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 7.dp),
+            modifier = Modifier
+                .flintDarkGlassTexture(palette.isDark)
+                .padding(horizontal = 4.dp, vertical = 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -506,12 +519,13 @@ private fun FlintRightLaunchDock(
             .fillMaxHeight(),
         shape = RoundedCornerShape(22.dp),
         color = palette.cardBg,
-        shadowElevation = 1.dp,
+        shadowElevation = if (palette.isDark) 0.dp else 1.dp,
         border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .flintDarkGlassTexture(palette.isDark)
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally

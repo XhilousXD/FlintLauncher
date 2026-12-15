@@ -78,6 +78,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Shape
@@ -240,8 +241,20 @@ fun MainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            if (palette.isDark) Color(0xBD120E1E) else Color(0x33F6F3FF)
+                        .then(
+                            if (palette.isDark) {
+                                Modifier.background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xDC0E081C),
+                                            Color(0xB8211047),
+                                            Color(0xDC090514)
+                                        )
+                                    )
+                                )
+                            } else {
+                                Modifier.background(Color(0x33F6F3FF))
+                            }
                         )
                 )
             }
@@ -631,10 +644,10 @@ private fun TopBarThemeToggle() {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (isDark) palette.purpleTintBg else palette.cardBg,
-        shadowElevation = 0.5.dp,
+        shadowElevation = if (isDark) 0.dp else 0.5.dp,
         border = BorderStroke(
             1.dp,
-            if (isDark) palette.accent.copy(alpha = 0.45f) else palette.border
+            if (isDark) palette.borderStrong else palette.border
         ),
         modifier = Modifier
             .size(38.dp)
@@ -673,7 +686,7 @@ private fun TopBarActionIcon(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = palette.cardBg,
-        shadowElevation = 0.5.dp,
+        shadowElevation = if (palette.isDark) 0.dp else 0.5.dp,
         border = BorderStroke(1.dp, palette.border),
         modifier = Modifier
             .size(38.dp)

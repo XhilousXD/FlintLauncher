@@ -180,6 +180,7 @@
     <string name="download_category_resource_pack">Resource Pack</string>
     <string name="download_category_saves">Saves</string>
     <string name="download_category_shaders">Shader Pack</string>
+    <string name="download_category_skins">Skins</string>
     <string name="download_category_by_id">Search by ID</string>
     <string name="download_category_favorites">Favorites</string>
     <string name="download_game_failed_to_get_versions">Failed to get version: %s. Tap to retry.</string>

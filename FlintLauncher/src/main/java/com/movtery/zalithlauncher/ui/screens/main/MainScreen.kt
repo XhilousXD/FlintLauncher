@@ -113,6 +113,7 @@ import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
+import com.movtery.zalithlauncher.ui.components.ChristmasLightSnowOverlay
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
@@ -256,6 +257,12 @@ fun MainScreen(
                                 Modifier.background(Color(0x33F6F3FF))
                             }
                         )
+                )
+            }
+
+            if (!palette.isDark) {
+                ChristmasLightSnowOverlay(
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 

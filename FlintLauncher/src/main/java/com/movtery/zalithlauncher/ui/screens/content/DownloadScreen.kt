@@ -66,6 +66,7 @@ import com.movtery.zalithlauncher.ui.screens.content.download.DownloadModScreen
 import com.movtery.zalithlauncher.ui.screens.content.download.DownloadResourcePackScreen
 import com.movtery.zalithlauncher.ui.screens.content.download.DownloadSavesScreen
 import com.movtery.zalithlauncher.ui.screens.content.download.DownloadShadersScreen
+import com.movtery.zalithlauncher.ui.screens.content.download.DownloadSkinsScreen
 import com.movtery.zalithlauncher.ui.screens.content.download.assets.search.SearchIdScreen
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryIcon
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
@@ -174,6 +175,7 @@ private fun TabMenu(
             add(CategoryItem(backScreenViewModel.downloadSavesScreen, { CategoryIcon(R.drawable.ic_public, R.string.download_category_saves) }, R.string.download_category_saves))
         }
         add(CategoryItem(backScreenViewModel.downloadShadersScreen, { CategoryIcon(R.drawable.ic_lightbulb, R.string.download_category_shaders) }, R.string.download_category_shaders))
+        add(CategoryItem(NormalNavKey.DownloadSkins, { CategoryIcon(R.drawable.ic_checkroom, R.string.download_category_skins) }, R.string.download_category_skins))
         add(CategoryItem(NormalNavKey.SearchId, { CategoryIcon(R.drawable.ic_card, R.string.download_category_by_id) }, R.string.download_category_by_id, division = true))
         add(CategoryItem(backScreenViewModel.downloadFavoritesScreen, { CategoryIcon(R.drawable.ic_favorite_outlined, R.string.download_category_favorites) }, R.string.download_category_favorites))
     }
@@ -329,6 +331,13 @@ private fun NavigationUI(
                             backScreenViewModel.downloadShadersScreen.currentKey = newKey
                         },
                         submitError = submitError,
+                        eventViewModel = eventViewModel
+                    )
+                }
+                entry<NormalNavKey.DownloadSkins> {
+                    DownloadSkinsScreen(
+                        mainScreenKey = backScreenViewModel.mainScreen.currentKey,
+                        downloadScreenKey = backScreenViewModel.downloadScreen.currentKey,
                         eventViewModel = eventViewModel
                     )
                 }
